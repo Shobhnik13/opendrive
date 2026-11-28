@@ -236,6 +236,17 @@ export function Landing() {
       <footer className="marketing-footer">
         <div className="marketing-container marketing-footer-inner">
           <Logo />
+          <span className="footer-credit">
+            Built by{' '}
+            <a href="https://github.com/Shobhnik13" target="_blank" rel="noreferrer" className="footer-link">
+              shobhnik
+            </a>{' '}
+            and a lot of
+            <span className="footer-claude">
+              <ClaudeIcon size={14} /> Claude
+            </span>
+            tokens
+          </span>
           <span className="footer-links">
             <span>Self-hosted · MIT licensed</span>
             <a href={REPOSITORY_URL} target="_blank" rel="noreferrer" className="footer-link">

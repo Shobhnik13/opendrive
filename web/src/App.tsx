@@ -7,10 +7,12 @@ import {Landing} from './pages/Landing';
 import {Login} from './pages/Login';
 import {Viewer} from './pages/Viewer';
 
+const LANDING_ONLY = import.meta.env.VITE_LANDING_ONLY === 'true';
+
 export function App() {
   let segment = window.location.pathname.split('/').filter(Boolean)[0];
 
-  if (!segment) {
+  if (!segment || LANDING_ONLY) {
     return <Landing />;
   }
 

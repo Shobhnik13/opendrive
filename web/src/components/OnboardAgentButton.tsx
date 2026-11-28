@@ -175,16 +175,20 @@ export function OnboardAgentButton() {
           ) : (
             <>
               <ol className="onboard-steps onboard-steps-large">
-                <li>Open your drive and sign in.</li>
+                <li>
+                  Open your drive at <code>/app/agents</code> and sign in.
+                </li>
                 <li>
                   Go to <strong>Agents</strong> in the sidebar and pick {selected.label}.
                 </li>
                 <li>Create a key, copy the setup line it gives you, and paste it into {selected.label}.</li>
                 <li>Ask it something like “List my PDFs on Open Drive”. It asks you before deleting, renaming or changing a link.</li>
               </ol>
-              <a className="button button-primary" href="/app/agents">
-                Open my drive <ArrowIcon />
-              </a>
+              {import.meta.env.VITE_LANDING_ONLY === 'true' ? null : (
+                <a className="button button-primary" href="/app/agents">
+                  Open my drive <ArrowIcon />
+                </a>
+              )}
             </>
           )}
         </div>
