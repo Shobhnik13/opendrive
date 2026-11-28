@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import type {CSSProperties, PointerEvent, ReactNode} from 'react';
 
-import {ArrowIcon, CheckIcon, ClaudeIcon, GitHubIcon, ReplayIcon, StarIcon} from '../components/icons';
+import {ArrowIcon, CheckIcon, ClaudeIcon, GitHubIcon, StarIcon} from '../components/icons';
 import {Logo} from '../components/Logo';
 import {OnboardAgentButton, REPOSITORY_URL} from '../components/OnboardAgentButton';
 import {ThemeToggle} from '../components/ThemeToggle';
@@ -31,6 +31,8 @@ const FEATURES = [
   {name: 'Any screen', detail: 'The viewer works on phones, tablets and desktops, in light or dark.'},
 ];
 
+const ROTATING_WORDS = ['resume', 'PDFs', 'videos', 'photos', 'decks', 'voice notes'];
+
 const AGENT_ABILITIES = ['Upload from your laptop or any link', 'Share, rename and make fresh links', 'Find files and see who opened them', 'Check how much space is left'];
 
 const MCP_URL = `${REPOSITORY_URL}/tree/main/mcp`;
@@ -40,19 +42,6 @@ const PRICES = [
   {name: 'Uploads', free: '1 million', after: 'then $4.50 per million'},
   {name: 'Views and downloads', free: '10 million', after: 'then $0.36 per million'},
   {name: 'Bandwidth', free: 'unlimited', after: 'always free'},
-];
-
-const DEMO_FILES = [
-  {kind: 'pdf', name: 'resume-2026.pdf', size: '184 KB', state: 'flip'},
-  {kind: 'video', name: 'goa-trip-final.mp4', size: '1.8 GB', state: 'private'},
-  {kind: 'image', name: 'passport-scan.jpg', size: '2.1 MB', state: 'private'},
-  {kind: 'pdf', name: 'thesis-draft.pdf', size: '6.4 MB', state: 'public'},
-];
-
-const DEMO_METERS = [
-  {label: 'Storage', value: '2.4 GB', limit: '10 GB', percent: 24},
-  {label: 'Uploads', value: '1.2K', limit: '1M', percent: 2},
-  {label: 'Views', value: '38K', limit: '10M', percent: 3},
 ];
 
 export function Landing() {
@@ -89,39 +78,26 @@ export function Landing() {
       </header>
 
       <main>
-        <section className="hero">
-          <div className="marketing-container hero-grid">
-            <div className="hero-copy">
-              <p className="eyebrow reveal">Your own file drive · self-hosted</p>
-              <h1 className="hero-title reveal" style={{'--stagger': '80ms'} as CSSProperties}>
-                Your files, on your own domain. <span className="marker">Private until you share them.</span>
-              </h1>
-              <p className="hero-subtitle reveal" style={{'--stagger': '160ms'} as CSSProperties}>
-                Upload PDFs, videos and anything else. Keep them locked, or flip one switch and send a short link that opens a clean viewer. See who opened what. Or just ask your agent to do it.
-              </p>
-              <div className="hero-actions reveal" style={{'--stagger': '240ms'} as CSSProperties}>
-                {isLocal ? <MyFilesLink large /> : <GitHubStarLink emphasis="primary" large />}
-                {isLocal ? <GitHubStarLink large /> : null}
-              </div>
-              <div className="hero-agent reveal" style={{'--stagger': '300ms'} as CSSProperties}>
-                <OnboardAgentButton />
-              </div>
-              <dl className="hero-facts reveal" style={{'--stagger': '320ms'} as CSSProperties}>
-                <div>
-                  <dt>Stored in</dt>
-                  <dd>your own storage</dd>
-                </div>
-                <div>
-                  <dt>Shared with</dt>
-                  <dd>one 8-character link</dd>
-                </div>
-                <div>
-                  <dt>Costs</dt>
-                  <dd>$0 on the free plan</dd>
-                </div>
-              </dl>
+        <section className="hero" onPointerMove={moveHeroSpotlight}>
+          <div className="marketing-container hero-center">
+            <a href="#agents" className="hero-badge reveal">
+              <span className="hero-badge-new">New</span>
+              Let your agent run the drive
+              <ArrowIcon size={13} />
+            </a>
+            <h1 className="hero-title reveal" style={{'--stagger': '80ms'} as CSSProperties}>
+              Your files, on your own domain. <span className="marker">Private until you share them.</span>
+            </h1>
+            <p className="hero-subtitle reveal" style={{'--stagger': '160ms'} as CSSProperties}>
+              Upload your <RotatingWord words={ROTATING_WORDS} /> and anything else. Keep them locked, or flip one switch and send a short link that opens a clean viewer.
+            </p>
+            <div className="hero-actions reveal" style={{'--stagger': '240ms'} as CSSProperties}>
+              {isLocal ? <MyFilesLink large /> : <GitHubStarLink emphasis="primary" large />}
+              {isLocal ? <GitHubStarLink large /> : null}
             </div>
-            <HeroDemo host={host} />
+            <div className="hero-agent reveal" style={{'--stagger': '320ms'} as CSSProperties}>
+              <OnboardAgentButton />
+            </div>
           </div>
         </section>
 
@@ -272,65 +248,32 @@ export function Landing() {
   );
 }
 
-function HeroDemo({host}: {host: string}) {
-  let [run, setRun] = useState(0);
+function RotatingWord({words}: {words: string[]}) {
+  let [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    let timer = window.setInterval(() => setIndex((current) => (current + 1) % words.length), 2200);
+
+    return () => window.clearInterval(timer);
+  }, [words.length]);
 
   return (
-    <div className="hero-visual">
-      <button type="button" className="replay-button" onClick={() => setRun((value) => value + 1)}>
-        <ReplayIcon /> replay
-      </button>
-      <div key={run} className="demo">
-        <div className="demo-window">
-          <div className="demo-bar">
-            <span className="demo-dot" />
-            <span className="demo-dot" />
-            <span className="demo-dot" />
-            <span className="demo-url">{host}/app</span>
-          </div>
-          <ul className="demo-files">
-            {DEMO_FILES.map((file, index) => (
-              <li key={file.name} className="demo-file" style={{'--row-delay': `${250 + index * 140}ms`} as CSSProperties}>
-                <span className={`demo-kind kind-${file.kind}`}>{file.kind}</span>
-                <span className="demo-name">
-                  {file.name}
-                  <small>{file.size}</small>
-                </span>
-                <span className={`demo-switch demo-switch-${file.state}`}>
-                  <i />
-                </span>
-                <span className={`demo-state demo-state-${file.state}`}>
-                  <span>private</span>
-                  <span>public</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="demo-toast">
-            Link copied · <strong>{host}/k3x9QaBc</strong>
-          </div>
-        </div>
-        <div className="demo-usage">
-          <div className="demo-usage-head">
-            <span>This month</span>
-            <span className="demo-ok">within free tier</span>
-          </div>
-          {DEMO_METERS.map((meter, index) => (
-            <div key={meter.label} className="demo-meter" style={{'--meter-delay': `${2600 + index * 120}ms`} as CSSProperties}>
-              <span className="demo-meter-label">{meter.label}</span>
-              <span className="demo-track">
-                <span className="demo-fill" style={{width: `${meter.percent}%`}} />
-              </span>
-              <span className="demo-meter-value">
-                {meter.value} <span>/ {meter.limit}</span>
-              </span>
-            </div>
-          ))}
-          <p className="demo-caption">Example data</p>
-        </div>
-      </div>
-    </div>
+    <span className="rotating-word" aria-label={words.join(', ')}>
+      <span key={words[index]} className="rotating-word-inner" aria-hidden="true">
+        {words[index]}
+      </span>
+    </span>
   );
+}
+
+function moveHeroSpotlight(event: PointerEvent<HTMLElement>) {
+  let bounds = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty('--mx', `${event.clientX - bounds.left}px`);
+  event.currentTarget.style.setProperty('--my', `${event.clientY - bounds.top}px`);
 }
 
 function AgentChat({host}: {host: string}) {
