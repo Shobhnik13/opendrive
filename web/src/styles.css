@@ -317,28 +317,6 @@ input:focus {
   overflow-wrap: anywhere;
 }
 
-.account-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  align-items: start;
-}
-
-.form-body {
-  display: grid;
-  gap: 16px;
-  padding: 20px;
-}
-
-.form-body p {
-  margin: 0;
-  font-size: 13px;
-}
-
-.form-body .button {
-  justify-self: start;
-}
-
 /* Drive */
 
 .app-title,
@@ -1534,7 +1512,6 @@ input:focus {
     padding: 28px 18px 80px;
   }
 
-  .account-grid,
   .breakdown-grid,
   .step-fields,
   .access-options,

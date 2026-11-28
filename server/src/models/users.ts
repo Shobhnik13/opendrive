@@ -47,17 +47,3 @@ export async function getUser(params: {id?: number; email?: string; active?: boo
 
   return sanitizeSqlResult(result)[0] || null;
 }
-
-export async function updateUser(params: {id: number; email?: string; passwordHash?: string; tokenVersion?: number}): Promise<void> {
-  if (!params.id) {
-    throw new Error('input_missing');
-  }
-
-  let _update: Record<string, unknown> = {updated_at: new Date().toISOString()};
-
-  params.email !== undefined ? (_update.email = params.email) : null;
-  params.passwordHash !== undefined ? (_update.password_hash = params.passwordHash) : null;
-  params.tokenVersion !== undefined ? (_update.token_version = params.tokenVersion) : null;
-
-  await db('users').update(_update).where('id', params.id);
-}

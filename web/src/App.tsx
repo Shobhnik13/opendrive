@@ -61,5 +61,5 @@ function Drive() {
     return <div className="brand-surface gate faint">Loading…</div>;
   }
 
-  return <AppShell user={user} onUserChange={setUser} onLogout={() => window.location.replace('/login')} />;
+  return <AppShell user={user} onLogout={() => window.location.replace('/login')} />;
 }

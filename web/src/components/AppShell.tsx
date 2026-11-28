@@ -11,6 +11,7 @@ import {Uploads} from '../pages/Uploads';
 import {UsagePage} from '../pages/UsagePage';
 import {AgentIcon, FolderIcon, GaugeIcon, LogoutIcon, UserIcon} from './icons';
 import {Logo} from './Logo';
+import {Modal} from './Modal';
 import {ThemeToggle} from './ThemeToggle';
 
 type View = 'uploads' | 'usage' | 'agents' | 'account' | 'analytics';
@@ -33,7 +34,7 @@ function fileIdFromPath(): number | null {
   return segment === 'files' && /^[0-9]+$/.test(id || '') ? parseInt(id) : null;
 }
 
-export function AppShell({user, onUserChange, onLogout}: {user: User; onUserChange: (user: User) => void; onLogout: () => void}) {
+export function AppShell({user, onLogout}: {user: User; onLogout: () => void}) {
   let [view, setView] = useState<View>(viewFromPath);
   let [fileId, setFileId] = useState<number | null>(fileIdFromPath);
   let [usage, setUsage] = useState<Usage | null>(null);
@@ -79,7 +80,11 @@ export function AppShell({user, onUserChange, onLogout}: {user: User; onUserChan
     window.scrollTo(0, 0);
   };
 
+  let [confirmLogout, setConfirmLogout] = useState(false);
+  let [loggingOut, setLoggingOut] = useState(false);
+
   let logout = async () => {
+    setLoggingOut(true);
     await api('POST', '/auths/logout').catch(() => null);
     onLogout();
   };
@@ -119,7 +124,7 @@ export function AppShell({user, onUserChange, onLogout}: {user: User; onUserChan
             {user.email}
           </span>
           <ThemeToggle />
-          <button type="button" className="theme-toggle" onClick={logout} aria-label="Log out" title="Log out">
+          <button type="button" className="theme-toggle" onClick={() => setConfirmLogout(true)} aria-label="Log out" title="Log out">
             <LogoutIcon />
           </button>
         </div>
@@ -130,8 +135,24 @@ export function AppShell({user, onUserChange, onLogout}: {user: User; onUserChan
         {view === 'analytics' && fileId ? <FileAnalytics key={fileId} fileId={fileId} onBack={() => go('uploads')} /> : null}
         {view === 'usage' ? <UsagePage usage={usage} refreshing={refreshing} onRefresh={() => loadUsage(true).catch(() => null)} /> : null}
         {view === 'agents' ? <Agents /> : null}
-        {view === 'account' ? <Account user={user} onUserChange={onUserChange} /> : null}
+        {view === 'account' ? <Account user={user} /> : null}
       </main>
+
+      {confirmLogout ? (
+        <Modal eyebrow="Log out" title={<>Log out of your drive?</>} onClose={() => setConfirmLogout(false)}>
+          <p className="modal-body">
+            You are signed in as <strong>{user.email}</strong>. Your files stay where they are, and connected agents keep working.
+          </p>
+          <div className="modal-actions">
+            <button type="button" className="button button-secondary" onClick={() => setConfirmLogout(false)}>
+              Stay signed in
+            </button>
+            <button type="button" className="button button-primary" disabled={loggingOut} onClick={logout}>
+              {loggingOut ? 'Logging out…' : 'Log out'}
+            </button>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

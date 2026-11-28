@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Drive Walkthrough</title>
+<style>
+:root{--bg:#fafaf7;--panel:#fff;--ink:#1b1e24;--muted:#5d6573;--line:#dfe2e6;--accent:#1769c2;--code:#f4f5f2;--warn:#a86a00}
+@media (prefers-color-scheme: dark){:root{--bg:#0f1115;--panel:#161a21;--ink:#e6e8ec;--muted:#9aa3b2;--line:#2a303b;--accent:#7cc4ff;--code:#0b0d11;--warn:#ffcf6b}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1260px;margin:0 auto}
+nav.side{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 14px;border-right:1px solid var(--line)}
+nav.side a{display:block;text-decoration:none;color:var(--muted);border-radius:6px;padding:4px 8px}
+nav.side a:hover{background:var(--code);color:var(--ink)}
+nav.side a.top{font-weight:600;color:var(--ink);margin-top:10px;font-size:14px}
+nav.side a.sub{padding-left:20px;font-size:13px}
+main{max-width:940px;padding:32px 16px 100px;min-width:0}
+h1{font-size:32px;margin:0 0 8px}
+.lede{color:var(--muted);margin:0 0 12px}
+h2{font-size:25px;margin:56px 0 10px;padding-top:14px;border-top:2px solid var(--line)}
+h3{font-size:18px;margin:28px 0 6px;color:var(--accent)}
+h2,h3{scroll-margin-top:12px}
+pre{font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:4px}
+ul,ol{padding-left:22px}li{margin:4px 0}
+.note{border-left:4px solid var(--accent);background:var(--panel);padding:10px 16px;border-radius:0 8px 8px 0;margin:14px 0}
+.warn{border-left:4px solid var(--warn);background:var(--panel);padding:10px 16px;border-radius:0 8px 8px 0;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+.tbl{overflow-x:auto}
+.toc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 20px;margin-top:12px}
+.toc a{color:var(--accent);text-decoration:none}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}nav.side{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="side">
+<a class="top" href="#big">The big picture</a>
+<a class="top" href="#names">Names</a>
+<a class="top" href="#m1">1. Sign-in</a>
+<a class="sub" href="#m1-problem">What problem it solves</a>
+<a class="sub" href="#m1-flow">Flow</a>
+<a class="sub" href="#m1-steps">Steps in plain words</a>
+<a class="sub" href="#m1-first">The first account</a>
+<a class="top" href="#m2">2. Uploads</a>
+<a class="sub" href="#m2-problem">What problem it solves</a>
+<a class="sub" href="#m2-flow">Flow</a>
+<a class="sub" href="#m2-steps">Steps in plain words</a>
+<a class="sub" href="#m2-sizes">Small files vs big files</a>
+<a class="top" href="#m3">3. Your files</a>
+<a class="sub" href="#m3-problem">What problem it solves</a>
+<a class="sub" href="#m3-flow">Flow</a>
+<a class="sub" href="#m3-actions">What each action does</a>
+<a class="top" href="#m4">4. Share links and the viewer</a>
+<a class="sub" href="#m4-problem">What problem it solves</a>
+<a class="sub" href="#m4-flow">Flow</a>
+<a class="sub" href="#m4-steps">Steps in plain words</a>
+<a class="top" href="#m5">5. Analytics</a>
+<a class="sub" href="#m5-problem">What problem it solves</a>
+<a class="sub" href="#m5-flow">Flow</a>
+<a class="sub" href="#m5-steps">Steps in plain words</a>
+<a class="sub" href="#m5-sources">How a source is decided</a>
+<a class="top" href="#m6">6. Usage and the free plan</a>
+<a class="sub" href="#m6-problem">What problem it solves</a>
+<a class="sub" href="#m6-flow">Flow</a>
+<a class="sub" href="#m6-limits">Limits and prices</a>
+<a class="top" href="#m7">7. Agent keys</a>
+<a class="sub" href="#m7-problem">What problem it solves</a>
+<a class="sub" href="#m7-flow">Flow</a>
+<a class="sub" href="#m7-rules">What a key may do</a>
+<a class="top" href="#m8">8. The MCP server</a>
+<a class="sub" href="#m8-problem">What problem it solves</a>
+<a class="sub" href="#m8-flow">Flow</a>
+<a class="sub" href="#m8-tools">Tools</a>
+<a class="sub" href="#m8-confirm">Asking before risky changes</a>
+<a class="top" href="#m9">9. Web app and landing page</a>
+<a class="sub" href="#m9-problem">What problem it solves</a>
+<a class="sub" href="#m9-routes">Routes</a>
+<a class="sub" href="#m9-builds">Two builds</a>
+<a class="top" href="#recap">How it all connects</a>
+<a class="top" href="#codemap">Code map</a>
+<a class="sub" href="#codemap-tree">Folder tree</a>
+<a class="sub" href="#codemap-modules">Module to code</a>
+<a class="sub" href="#codemap-start">Where to start reading</a>
+<a class="top" href="#notcovered">Not covered</a>
+</nav>
+<main>
+<h1>Open Drive, part by part</h1>
+<p class="lede">How a self-hosted file drive takes a file from your laptop, keeps it private, shares it with a short link, counts who opened it, and lets a coding agent do all of that for you. Structure and flow, not code.</p>
+<p class="lede"><b>Source:</b> local directory <code>open-drive</code> (commit after <code>0a6c1b2</code>, with later local changes) &nbsp; <b>Depth:</b> deep &nbsp; <b>Code map:</b> included at the end</p>
+
+<div class="toc">
+<b>Modules</b>
+<ol>
+<li><a href="#m1">Sign-in</a></li>
+<li><a href="#m2">Uploads</a></li>
+<li><a href="#m3">Your files</a></li>
+<li><a href="#m4">Share links and the viewer</a></li>
+<li><a href="#m5">Analytics</a></li>
+<li><a href="#m6">Usage and the free plan</a></li>
+<li><a href="#m7">Agent keys</a></li>
+<li><a href="#m8">The MCP server</a></li>
+<li><a href="#m9">Web app and landing page</a></li>
+</ol>
+<b>Reference</b>
+<ul>
+<li><a href="#names">Names: what you see vs what the code calls it</a></li>
+<li><a href="#codemap">Code map</a></li>
+<li><a href="#notcovered">Not covered</a></li>
+</ul>
+</div>
+
+<h2 id="big">The big picture</h2>
+<pre>
+ YOUR BROWSER                      YOUR SERVER (one Node process)          STORAGE
+ +---------------------+          +----------------------------+
+ | [9] web app         |  /api    | [1] sign-in check          |        +------------------+
+ |  drive, viewer,     | -------&gt; | [3] files  [5] analytics   | -----&gt; | Postgres (Neon)  |
+ |  landing            | &lt;------- | [6] usage  [7] agent keys  |        | users, files,    |
+ +---------------------+          |  signs short-lived R2 URLs |        | file_events,     |
+        |                         +----------------------------+        | api_keys         |
+        |  [2] file bytes go straight to R2 with a signed URL           +------------------+
+        +------------------------------------------------------------&gt; Cloudflare R2
+                                                                         (the files)
+ YOUR CODING AGENT                                                            ^
+ +---------------------+   stdio   +--------------------+   /api + key        |
+ | Claude Code, Codex, | --------&gt; | [8] MCP server     | -------------------&gt; server
+ | Cursor, OpenCode    |           | on your laptop     | --- file bytes -----+
+ +---------------------+           +--------------------+
+ VISITOR: opens files.yourdomain.com/k3x9QaBc -&gt; [4] viewer -&gt; [5] counted
+</pre>
+<ul>
+<li><b>Owner side (1 to 3):</b> sign in, upload, and manage files.</li>
+<li><b>Visitor side (4 and 5):</b> a public link opens a viewer, and each visit is recorded.</li>
+<li><b>Watching (6):</b> storage and activity against the R2 free plan.</li>
+<li><b>Agents (7 and 8):</b> a key and a small program let a coding agent use the same API.</li>
+<li><b>Front end (9):</b> one React app serves the landing page, the drive and the viewer.</li>
+</ul>
+<div class="note">Analogy: a self-storage unit you rent. The office (server) keeps the ledger of who owns which box and hands out time-limited gate codes. You (and anyone you give a code to) drive straight to the unit (R2) without carrying the boxes through the office. A trusted assistant (your agent) gets their own key card, and has to phone you before throwing anything out.</div>
+
+<h2 id="names">Names: what you see vs what the code calls it</h2>
+<div class="tbl"><table>
+<tr><th>What you see</th><th>What the source calls it</th><th>What it is</th></tr>
+<tr><td>Private / public switch</td><td><code>visibility</code>: <code>private</code> or <code>public</code></td><td>Whether a share link works (module 3)</td></tr>
+<tr><td>Share link, e.g. <code>/k3x9QaBc</code></td><td><code>share_id</code></td><td>8 random letters and digits (module 4)</td></tr>
+<tr><td>New link</td><td><code>rotate_share_id</code>, tool <code>new_share_link</code></td><td>Swap the share id; the old one stops working (module 3)</td></tr>
+<tr><td>Delete</td><td><code>active: 0</code></td><td>Removes the R2 object and marks the row deleted (module 3)</td></tr>
+<tr><td>Uploads and Views on the Usage page</td><td>R2 Class A and Class B operations</td><td>What Cloudflare counts for billing (module 6)</td></tr>
+<tr><td>Agent key</td><td><code>api_keys</code> row, key starting <code>od_live_</code></td><td>A long-lived credential for an agent (module 7)</td></tr>
+<tr><td>Full access / Read only</td><td><code>scope</code>: <code>full</code> or <code>read</code></td><td>What a key may do (module 7)</td></tr>
+<tr><td>Onboard your agent</td><td>setup prompt in <code>OnboardAgentButton</code></td><td>A prompt that makes an agent install the drive and connect itself (module 9)</td></tr>
+<tr><td>Agents connection</td><td><code>open-drive-mcp</code></td><td>The MCP server (module 8)</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="m1">1. Sign-in</h2>
+
+<h3 id="m1-problem">What problem it solves</h3>
+<ul>
+<li>The drive belongs to one owner. Everything except share links and health checks needs to know who is asking.</li>
+<li>A browser should stay signed in for days without sending the password again.</li>
+<li>Signing in must not reveal whether an email exists, and must resist password guessing.</li>
+</ul>
+
+<h3 id="m1-flow">Flow</h3>
+<pre>
+ /login form: email + password
+    |
+    v
+ [1] RATE LIMIT          10 tries per 15 minutes per client
+    |
+    v
+ [2] FIND USER           email matched without caring about case
+    |
+    v
+ [3] CHECK PASSWORD      scrypt; a dummy hash is checked when the email is unknown
+    |  wrong -&gt; "Wrong email or password"
+    v
+ [4] ISSUE TOKEN         signed token: user id + token version, valid 7 days
+    |
+    v
+ [5] SET COOKIE          httpOnly, sameSite lax, Secure in production
+    |
+    v
+ every later request: [6] CHECK TOKEN -&gt; user still active? version still the same?
+</pre>
+
+<h3 id="m1-steps">Steps in plain words</h3>
+<ul>
+<li><b>Rate limit:</b> the login route allows 10 attempts per 15 minutes.</li>
+<li><b>Same work either way:</b> when the email is unknown, the server still runs a password check against a dummy hash, so timing does not give it away.</li>
+<li><b>Token:</b> a JWT signed with <code>JWT_SECRET</code> (HS256). It carries the user id and a version number and lasts 7 days.</li>
+<li><b>Cookie or header:</b> the browser sends it as a cookie. Scripts can send it as <code>Authorization: Bearer ...</code>.</li>
+<li><b>Checked against the database:</b> on every request the user must still be active and the token's version must match the stored one. Bumping the version signs out every older token. Nothing in the app bumps it today, since the password screen was removed.</li>
+<li><b>Open routes:</b> health check, login, logout and the public share routes skip the check.</li>
+</ul>
+
+<h3 id="m1-first">The first account</h3>
+<ul>
+<li><b>No sign-up page:</b> the drive has no way to register from the web.</li>
+<li><b>Created on start:</b> when the server starts and the users table is empty, it creates an account from <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code>.</li>
+<li><b>Older files:</b> files with no owner are given to that first account.</li>
+<li><b>After that:</b> the two env values are not read again.</li>
+</ul>
+<div class="note">Analogy: a hotel key card. The front desk checks your ID once, then the card opens your door for a week. If the desk re-codes your room, every old card stops working at once.</div>
+<div class="warn">The app has no screen to change the password or email. Both were removed on purpose. Changing them today means editing the <code>users</code> row directly.</div>
+
+<!-- ============================================================ -->
+<h2 id="m2">2. Uploads</h2>
+
+<h3 id="m2-problem">What problem it solves</h3>
+<ul>
+<li>Videos can be gigabytes. Sending them through the server would be slow and would need a big server.</li>
+<li>The server should still decide what gets stored and keep a record of it.</li>
+<li>A half-finished upload must not show up as a real file.</li>
+</ul>
+
+<h3 id="m2-flow">Flow</h3>
+<pre>
+ drop resume.pdf (89.5 KB) on the Uploads page
+    |
+    v
+ [1] ASK TO UPLOAD        POST /api/files { name, mime_type, size_bytes }
+    |
+    v
+ [2] SERVER CHECKS        name 1-255 chars, size &gt; 0 and up to 4995 GB, valid type
+    |
+    v
+ [3] PICK A SHARE ID      8 random letters/digits, retried if taken (up to 5 tries)
+    |
+    v
+ [4] SAVE A "PENDING" ROW and sign upload URL(s), valid 6 hours
+    |
+    +--&gt; 100 MB or less: one signed PUT URL
+    +--&gt; over 100 MB:   start a multipart upload, sign one URL per part
+    |
+    v
+ [5] BROWSER SENDS BYTES  straight to R2, 4 parts at a time, with a progress bar
+    |
+    v
+ [6] FINISH               PUT /api/files/:id { status: 'ready', parts? }
+    |                     server joins the parts, then asks R2 for the real size
+    v
+ [7] ROW BECOMES "READY"  the file shows in the list, private
+</pre>
+
+<h3 id="m2-steps">Steps in plain words</h3>
+<ul>
+<li><b>Ask first:</b> the browser tells the server the name, type and size. Nothing is stored yet.</li>
+<li><b>Signed URLs:</b> the server signs short-lived R2 URLs with its R2 keys. The browser can use them, but cannot do anything else with R2.</li>
+<li><b>Direct to R2:</b> file bytes never pass through the server. R2 must allow the browser's origin (CORS), set up once with <code>npm run r2:cors</code>.</li>
+<li><b>Finish and verify:</b> the server checks that the object really exists in R2 and stores its true size. If it is missing, it answers "Upload is not finished yet".</li>
+<li><b>Clean up on failure:</b> if the browser upload fails or is cancelled, the browser deletes the pending row and the server aborts the multipart upload.</li>
+</ul>
+
+<h3 id="m2-sizes">Small files vs big files</h3>
+<div class="tbl"><table>
+<tr><th></th><th>100 MB or less</th><th>Over 100 MB</th></tr>
+<tr><td>R2 upload kind</td><td>One PUT</td><td>Multipart</td></tr>
+<tr><td>Part size</td><td>n/a</td><td>16 MB, or larger so there are at most 10,000 parts</td></tr>
+<tr><td>Parallel</td><td>n/a</td><td>4 parts at once</td></tr>
+<tr><td>Finish step</td><td>Server checks the object exists</td><td>Server joins the parts (sorted by number), then checks</td></tr>
+</table></div>
+<div class="note">Analogy: shipping furniture. You call the warehouse (server) to book a slot and get a dock pass. The truck (browser) drives straight to the dock (R2). Big furniture comes in several boxes; when the last box is in, you call the warehouse to say "done", and they check the dock before writing it in the ledger.</div>
+<div class="warn">Signed upload URLs last 6 hours. A very slow connection uploading a very large file could outlast them.</div>
+
+<!-- ============================================================ -->
+<h2 id="m3">3. Your files</h2>
+
+<h3 id="m3-problem">What problem it solves</h3>
+<ul>
+<li>The owner needs to find, open, rename, share, unshare and delete files.</li>
+<li>Every file belongs to one user, and nobody else's request can see or change it.</li>
+</ul>
+
+<h3 id="m3-flow">Flow</h3>
+<pre>
+ Uploads page loads
+    |
+    v
+ [1] LIST       GET /api/files -&gt; your active files, newest first
+    |           search and type filter (PDF, video, image, audio, other) run in the browser
+    v
+ [2] ACT        PUT /api/files/:id with one change
+    |
+    +--&gt; { name }             rename (asks in a dialog first)
+    +--&gt; { visibility }       private &lt;-&gt; public (public only once ready)
+    +--&gt; { rotate_share_id }  new link (asks first; old link dies)
+    +--&gt; { active: 0 }        delete (asks first)
+    |
+    v
+ [3] SERVER RE-READS THE ROW and answers with the updated file
+</pre>
+
+<h3 id="m3-actions">What each action does</h3>
+<div class="tbl"><table>
+<tr><th>Action</th><th>In the database</th><th>In R2</th><th>Share link</th></tr>
+<tr><td>Open (owner)</td><td>nothing</td><td>signed view URL, 6 hours</td><td>unchanged</td></tr>
+<tr><td>Rename</td><td>new <code>name</code></td><td>object key unchanged</td><td>unchanged; downloads use the new name</td></tr>
+<tr><td>Make public</td><td><code>visibility = public</code></td><td>nothing</td><td>starts working; link is copied</td></tr>
+<tr><td>Make private</td><td><code>visibility = private</code></td><td>nothing</td><td>shows "not found"</td></tr>
+<tr><td>New link</td><td>new <code>share_id</code></td><td>nothing</td><td>old one dies, new one is copied</td></tr>
+<tr><td>Delete</td><td>row kept, marked inactive with <code>deleted_at</code></td><td>object deleted (pending multipart aborted)</td><td>shows "not found"</td></tr>
+</table></div>
+<div class="note">Analogy: a library card catalogue. The card (row) holds the title and who may borrow the book. Renaming changes the card, not the book. Deleting shreds the book and stamps the card "withdrawn".</div>
+
+<!-- ============================================================ -->
+<h2 id="m4">4. Share links and the viewer</h2>
+
+<h3 id="m4-problem">What problem it solves</h3>
+<ul>
+<li>A visitor with a link should see the file in a clean page, not a raw download.</li>
+<li>A private, deleted or unknown link must look the same, so nobody can probe for files.</li>
+<li>R2 should serve the bytes, including seeking in long videos.</li>
+</ul>
+
+<h3 id="m4-flow">Flow</h3>
+<pre>
+ visitor opens files.yourdomain.com/k3x9QaBc
+    |
+    v
+ [1] VIEWER PAGE LOADS    the React app treats any unknown path as a share id
+    |
+    v
+ [2] ASK FOR THE FILE     GET /api/public/k3x9QaBc?ref=&lt;where they came from&gt;&amp;s=&lt;tag&gt;
+    |
+    v
+ [3] SERVER LOOKS UP      active + ready + public? no -&gt; "File not found"
+    |
+    v
+ [4] RECORD THE VISIT     module 5
+    |
+    v
+ [5] SIGN TWO R2 URLS     view (inline) and download (attachment), 6 hours each
+    |
+    v
+ [6] SHOW IT              PDF in a frame, video/audio player, image, or a download card
+    |
+ Download button -&gt; /api/public/k3x9QaBc/raw?download=1 -&gt; record download -&gt; 302 to R2
+</pre>
+
+<h3 id="m4-steps">Steps in plain words</h3>
+<ul>
+<li><b>One check:</b> a link works only if the file is active, fully uploaded and public. Every other case gets the same "not found".</li>
+<li><b>Short-lived URLs:</b> the bytes come from signed R2 URLs. The share link itself never expires; each visit gets fresh signed URLs.</li>
+<li><b>Correct names:</b> the signed URL tells R2 the file type and the download name, including names with non-English letters.</li>
+<li><b>Raw link:</b> <code>/api/public/&lt;id&gt;/raw</code> redirects to the file, for embedding. With <code>?download=1</code> it forces a download and counts as one.</li>
+</ul>
+<div class="note">Analogy: a museum ticket. The ticket number (share link) stays the same, but at the door you get a wristband (signed URL) that only works today. If the exhibit is closed or never existed, the door says the same thing: "not found".</div>
+<div class="warn">A visitor who keeps a video open for more than 6 hours may need to reload, because the signed URL behind the player expires.</div>
+
+<!-- ============================================================ -->
+<h2 id="m5">5. Analytics</h2>
+
+<h3 id="m5-problem">What problem it solves</h3>
+<ul>
+<li>The owner wants to know if anyone opened a link, how many people, from where and on what.</li>
+<li>Bots, link previews and the owner's own visits should not count.</li>
+<li>Visitor IP addresses should not be stored.</li>
+</ul>
+
+<h3 id="m5-flow">Flow</h3>
+<pre>
+ a visit or a download on a public link
+    |
+    v
+ [1] SKIP?            user agent looks like a bot or preview  -&gt; not recorded
+    |                 signed-in owner of this file             -&gt; not recorded
+    v
+ [2] DESCRIBE IT      device, browser, operating system   (from the user agent)
+    |                 source                              (tag or referrer, see below)
+    |                 country                             (Cloudflare header, if present)
+    v
+ [3] VISITOR ID       keyed hash of IP + user agent, first 24 characters
+    |
+    v
+ [4] SAVE AN EVENT    file_events row: view or download
+    |                 a view also adds 1 to the file's all-time view count
+    v
+ [5] REPORT           GET /api/files/:id/analytics?days=7|30|90
+                      totals, one row per day, top 8 per breakdown, last 20 events
+</pre>
+
+<h3 id="m5-steps">Steps in plain words</h3>
+<ul>
+<li><b>Bot filter:</b> a list of words such as bot, crawl, preview, whatsapp, slack, curl and headless in the user agent skips the visit.</li>
+<li><b>Owner filter:</b> public routes still read the sign-in token if one is sent. If it belongs to the file's owner, the visit is not counted.</li>
+<li><b>Unique visitors:</b> the visitor id is a hash keyed with the server's secret, so the same person on the same browser counts once. The IP itself is not saved.</li>
+<li><b>Daily chart:</b> the report fills in days with zero activity, so the chart has no gaps. Days are UTC.</li>
+<li><b>Never blocks the visit:</b> if recording fails, the error is logged and the file still opens.</li>
+</ul>
+
+<h3 id="m5-sources">How a source is decided</h3>
+<div class="tbl"><table>
+<tr><th>Order</th><th>Looks at</th><th>Example</th><th>Result</th></tr>
+<tr><td>1</td><td><code>?s=</code> tag on the link</td><td><code>/k3x9QaBc?s=li</code></td><td>LinkedIn (known tags are mapped; unknown tags are kept, in lower case)</td></tr>
+<tr><td>2</td><td>Referrer host</td><td><code>t.co</code>, <code>lnkd.in</code>, <code>wa.me</code></td><td>X / Twitter, LinkedIn, WhatsApp, and others</td></tr>
+<tr><td>3</td><td>Any other referrer</td><td><code>blog.example.com</code></td><td>the host name itself</td></tr>
+<tr><td>4</td><td>No referrer</td><td>typed or pasted link, most chat apps</td><td>Direct</td></tr>
+</table></div>
+<div class="note">Analogy: a guest book at a gallery door. The doorman ignores delivery drivers and the gallery owner, notes which bus each guest came on, and writes a nickname instead of their real name, so returning guests are spotted without knowing who they are.</div>
+<div class="warn">Views counted before analytics existed have no events, so they show in "all time" but not in the daily chart. Country is only known when the site runs behind Cloudflare.</div>
+
+<!-- ============================================================ -->
+<h2 id="m6">6. Usage and the free plan</h2>
+
+<h3 id="m6-problem">What problem it solves</h3>
+<ul>
+<li>R2 is free up to a point. The owner wants to see how close they are before a bill arrives.</li>
+<li>Cloudflare's own numbers are the truth, but they need an extra API token.</li>
+</ul>
+
+<h3 id="m6-flow">Flow</h3>
+<pre>
+ Usage page or sidebar meter
+    |
+    v
+ [1] CACHED?               same user, less than 5 minutes old -&gt; answer now
+    |  no (or "refresh")
+    v
+ [2] YOUR FILE RECORDS     count and bytes of active, ready files, by type
+    |
+    v
+ [3] CF_API_TOKEN SET?     yes -&gt; ask Cloudflare's analytics API for this month:
+    |                             operations by type, latest storage per bucket
+    |                      no  -&gt; storage = your file records; operations unknown
+    v
+ [4] SORT OPERATIONS       uploads/lists = Class A, reads = Class B, deletes = free
+    |
+    v
+ [5] ESTIMATE THE BILL     only the part above the free plan
+</pre>
+
+<h3 id="m6-limits">Limits and prices</h3>
+<div class="tbl"><table>
+<tr><th>Meter</th><th>Free each month</th><th>Price used for the estimate</th></tr>
+<tr><td>Storage</td><td>10 GB (counted as 10 × 1024³ bytes)</td><td>$0.015 per GB-month</td></tr>
+<tr><td>Uploads (Class A)</td><td>1,000,000</td><td>$4.50 per million</td></tr>
+<tr><td>Views (Class B)</td><td>10,000,000</td><td>$0.36 per million</td></tr>
+<tr><td>Bandwidth</td><td>unlimited</td><td>$0</td></tr>
+</table></div>
+<div class="note">Analogy: a phone plan's usage screen. The phone counts what it knows locally, but the carrier's own meter is the one that bills you, so it asks the carrier when it can.</div>
+<div class="warn">Cloudflare's numbers are account-wide (all buckets) and can lag a few minutes. The month starts on the 1st in UTC.</div>
+
+<!-- ============================================================ -->
+<h2 id="m7">7. Agent keys</h2>
+
+<h3 id="m7-problem">What problem it solves</h3>
+<ul>
+<li>An agent should not hold your password or a 7-day sign-in token.</li>
+<li>Each agent needs its own credential that can be limited and revoked on its own.</li>
+</ul>
+
+<h3 id="m7-flow">Flow</h3>
+<pre>
+ Agents page: pick Claude Code, name "Claude Code", Full access -&gt; Create key
+    |
+    v
+ [1] MAKE A KEY        "od_live_" + 24 random bytes, shown once
+    |
+    v
+ [2] STORE A HASH      SHA-256 of the key, plus a short prefix for display
+    |
+    v
+ [3] SHOW SETUP LINE   e.g. claude mcp add open-drive ... OPEN_DRIVE_KEY=od_live_...
+    |
+    v
+ agent calls the API with Authorization: Bearer od_live_...
+    |
+    v
+ [4] CHECK             hash matches an active key? owner still active?
+    |
+    v
+ [5] LIMITS            session-only route? read-only key writing? -&gt; refused
+    |
+    v
+ [6] LAST USED         updated at most once a minute; the Agents page turns "Connected"
+</pre>
+
+<h3 id="m7-rules">What a key may do</h3>
+<div class="tbl"><table>
+<tr><th>Request</th><th>Full access</th><th>Read only</th></tr>
+<tr><td>List files, analytics, usage (GET)</td><td>yes</td><td>yes</td></tr>
+<tr><td>Upload, rename, share, delete</td><td>yes</td><td>no: "This agent key can only read"</td></tr>
+<tr><td>Profile and agent keys (<code>/api/users</code>, <code>/api/api-keys</code>)</td><td>no</td><td>no</td></tr>
+</table></div>
+<ul>
+<li><b>Revoke:</b> the Agents page marks the key inactive; the next call with it is refused.</li>
+<li><b>From the server:</b> <code>npm run agent:key -- --name "Claude"</code> makes a key without signing in, used by the setup prompt.</li>
+</ul>
+<div class="note">Analogy: a valet key. It starts the car and parks it, but cannot open the glovebox or make more keys, and you can cancel it without changing your own.</div>
+
+<!-- ============================================================ -->
+<h2 id="m8">8. The MCP server</h2>
+
+<h3 id="m8-problem">What problem it solves</h3>
+<ul>
+<li>Coding agents speak MCP (Model Context Protocol), not this app's API.</li>
+<li>An agent should be able to upload files from your laptop, which a remote server cannot read.</li>
+<li>Risky changes must be confirmed by a person, not by the agent.</li>
+</ul>
+
+<h3 id="m8-flow">Flow</h3>
+<pre>
+ you: "Upload ~/Downloads/resume.pdf and share it"
+    |
+    v
+ [1] AGENT PICKS A TOOL     upload_file { path, make_public }   (JSON-RPC over stdio)
+    |
+    v
+ [2] MCP SERVER RUNS IT     on your laptop, with OPEN_DRIVE_URL and OPEN_DRIVE_KEY
+    |
+    v
+ [3] SAME UPLOAD FLOW       ask the API -&gt; send bytes to R2 -&gt; finish   (module 2)
+    |
+    v
+ [4] SHARE                  PUT visibility = public
+    |
+    v
+ [5] SHORT ANSWER           name, size, visibility, share link
+</pre>
+
+<h3 id="m8-tools">Tools</h3>
+<div class="tbl"><table>
+<tr><th>Tool</th><th>Does</th><th>Marked as</th><th>Asks you first</th></tr>
+<tr><td><code>list_files</code></td><td>files, filtered by name, type or visibility</td><td>read-only</td><td>no</td></tr>
+<tr><td><code>get_file</code></td><td>details plus 6-hour open and download URLs</td><td>read-only</td><td>no</td></tr>
+<tr><td><code>upload_file</code></td><td>from a local path or a URL; optional make public</td><td>-</td><td>no</td></tr>
+<tr><td><code>share_file</code></td><td>make public, return the link</td><td>idempotent</td><td>no</td></tr>
+<tr><td><code>rename_file</code></td><td>new display name</td><td>destructive</td><td>yes</td></tr>
+<tr><td><code>unshare_file</code></td><td>make private</td><td>destructive</td><td>yes</td></tr>
+<tr><td><code>new_share_link</code></td><td>new share id</td><td>destructive</td><td>yes</td></tr>
+<tr><td><code>delete_file</code></td><td>delete for good</td><td>destructive</td><td>yes</td></tr>
+<tr><td><code>get_file_analytics</code></td><td>totals, active days, breakdowns, last 10 events</td><td>read-only</td><td>no</td></tr>
+<tr><td><code>get_usage</code></td><td>storage, uploads and views against the free plan</td><td>read-only</td><td>no</td></tr>
+</table></div>
+
+<h3 id="m8-confirm">Asking before risky changes</h3>
+<pre>
+ agent calls delete_file { file_id: 6 }
+    |
+    v
+ [1] CLIENT CAN ASK THE USER DIRECTLY? (MCP "elicitation")
+    |
+    +--&gt; yes: the agent app shows "Delete "efgh.pdf" (89.5 KB) for good?"  Yes / No
+    |          Yes -&gt; delete.  No -&gt; "cancelled", nothing changed
+    |
+    +--&gt; no:  answer "needs_confirmation" + the question + a one-time token
+               the agent must show the question, wait for your yes,
+               then call again with the token
+               token: single use, 5 minutes, tied to this tool + file (+ new name)
+</pre>
+<div class="note">Analogy: a bank teller and a large withdrawal. If there is a phone at the counter, the teller calls you right there. If not, they hand over a slip with a reference number that only works once, today, for that exact withdrawal, after you have signed it.</div>
+<div class="warn">With the token path, the server cannot see whether the agent really asked you; it relies on the agent following the tool's instructions. The elicitation path puts the question in front of you directly.</div>
+
+<!-- ============================================================ -->
+<h2 id="m9">9. Web app and landing page</h2>
+
+<h3 id="m9-problem">What problem it solves</h3>
+<ul>
+<li>One front end serves three audiences: visitors to the landing page, the owner in the drive, and people opening a share link.</li>
+<li>The landing page can live on its own (Vercel) without the server.</li>
+</ul>
+
+<h3 id="m9-routes">Routes</h3>
+<div class="tbl"><table>
+<tr><th>Path</th><th>Shows</th><th>Notes</th></tr>
+<tr><td><code>/</code></td><td>Landing page</td><td>"My files" on localhost, "Star on GitHub" elsewhere; onboarding pill</td></tr>
+<tr><td><code>/login</code></td><td>Sign-in</td><td>Already signed in -&gt; goes to <code>?next=</code> (only <code>/app...</code> allowed) or <code>/app</code></td></tr>
+<tr><td><code>/app</code></td><td>Uploads</td><td>Not signed in -&gt; <code>/login?next=...</code></td></tr>
+<tr><td><code>/app/usage</code>, <code>/app/agents</code>, <code>/app/account</code></td><td>Sidebar pages</td><td>Uploads stays mounted so running uploads keep going</td></tr>
+<tr><td><code>/app/files/:id</code></td><td>File analytics</td><td>7, 30 or 90 days</td></tr>
+<tr><td>anything else, e.g. <code>/k3x9QaBc</code></td><td>Share viewer</td><td>module 4</td></tr>
+</table></div>
+<ul>
+<li><b>Theme:</b> light or dark, remembered in the browser, switched with a circle that grows from the toggle (skipped when the system asks for reduced motion).</li>
+<li><b>Onboard your agent:</b> a dialog with two paths. "I need a drive" gives a prompt that makes the agent install, configure and connect itself. "I already have one" points to the Agents page.</li>
+</ul>
+
+<h3 id="m9-builds">Two builds</h3>
+<div class="tbl"><table>
+<tr><th>Build</th><th>Command</th><th>Served by</th><th>Behaviour</th></tr>
+<tr><td>Full app</td><td><code>npm run build</code></td><td>the Node server, from <code>web/dist</code></td><td>all routes above, same origin as <code>/api</code></td></tr>
+<tr><td>Landing only</td><td><code>npm run build:landing</code></td><td>Vercel (<code>tryopendrive.vercel.app</code>)</td><td>every path shows the landing page; no "Open my drive" button</td></tr>
+</table></div>
+<p>In development, Vite serves the app on port 5173 and passes <code>/api</code> to the server on port 3000.</p>
+<div class="note">Analogy: a shop with one building and three doors: a shop window for passers-by, a staff entrance, and a pickup counter. The landing-only build is the shop window copied onto a billboard elsewhere.</div>
+
+<h2 id="recap">How it all connects</h2>
+<pre>
+ owner signs in [1] -&gt; cookie with a 7-day token
+   -&gt; drops a file: server signs URLs, browser sends bytes to R2, server marks it ready [2]
+   -&gt; flips it public, copies the link [3]
+ visitor opens the link [9] -&gt; viewer asks the server [4]
+   -&gt; visit recorded unless bot or owner [5] -&gt; signed R2 URL -&gt; file shows
+ owner checks the file's analytics [5] and the month's usage [6]
+ owner creates an agent key [7] and adds the MCP server to their agent [8]
+   -&gt; agent uploads, shares, renames, deletes through the same API [2][3]
+   -&gt; risky changes wait for the owner's yes [8]
+</pre>
+
+<!-- ============================================================ -->
+<h2 id="codemap">Code map</h2>
+<p>Where each module lives, for when you want to read the code. Everything above is readable without this. The server follows the layers routes, then controllers, then services, then models.</p>
+
+<h3 id="codemap-tree">Folder tree</h3>
+<pre>
+ open-drive/
+ +-- server/                        Express + TypeScript API
+ |   +-- src/index.ts               starts the server, mounts routes, serves web/dist   [9]
+ |   +-- src/middlewares/auths.ts   token or agent key check on every /api call         [1][7]
+ |   +-- src/routes/                one file per resource
+ |   +-- src/controllers/           read the request, call a service, reply
+ |   +-- src/services/
+ |   |   +-- auths.ts               login, tokens, first account                        [1]
+ |   |   +-- files.ts               upload, update, delete, public lookup         [2][3][4]
+ |   |   +-- storage.ts             all R2 calls and URL signing                        [2][4]
+ |   |   +-- analytics.ts           record visits, build reports                        [5]
+ |   |   +-- usage.ts               free-plan usage, Cloudflare analytics               [6]
+ |   |   +-- apiKeys.ts             agent keys                                          [7]
+ |   +-- src/models/                SQL through Knex: users, files, fileEvents, apiKeys
+ |   +-- db/schema.sql              tables, safe to re-run
+ |   +-- scripts/                   db-init, r2-cors, agent-key
+ +-- web/                           React + Vite front end                              [9]
+ |   +-- src/App.tsx                picks the page from the URL
+ |   +-- src/upload.ts              browser side of uploads                             [2]
+ |   +-- src/pages/                 Landing, Login, Uploads, UsagePage, Agents,
+ |   |                              Account, FileAnalytics, Viewer
+ |   +-- src/components/            AppShell (sidebar), dialogs, onboarding pill
+ |   +-- vercel.json                landing-only deploy
+ +-- mcp/                           open-drive-mcp                                      [8]
+     +-- src/index.ts               tools and confirmations
+     +-- src/upload.ts              upload from a path or URL
+     +-- src/client.ts              calls the API with the agent key
+</pre>
+
+<h3 id="codemap-modules">Module to code</h3>
+<div class="tbl"><table>
+<tr><th>Module</th><th>Folder</th><th>Entry point</th><th>Main pieces</th></tr>
+<tr><td>1. Sign-in</td><td><code>server/src</code></td><td><code>routes/auths.ts</code></td><td><code>services/auths.ts</code> login and tokens, <code>middlewares/auths.ts</code> checks, <code>services/utils.ts</code> scrypt</td></tr>
+<tr><td>2. Uploads</td><td><code>server/src</code>, <code>web/src</code></td><td><code>POST /api/files</code></td><td><code>services/files.ts</code> createFile and updateFile, <code>services/storage.ts</code> signing, <code>web/src/upload.ts</code></td></tr>
+<tr><td>3. Your files</td><td><code>server/src</code>, <code>web/src/pages</code></td><td><code>routes/files.ts</code></td><td><code>models/files.ts</code>, <code>pages/Uploads.tsx</code>, <code>components/FileDialogs.tsx</code></td></tr>
+<tr><td>4. Share links</td><td><code>server/src</code>, <code>web/src/pages</code></td><td><code>routes/public.ts</code></td><td><code>controllers/public.ts</code>, getPublicFile in <code>services/files.ts</code>, <code>pages/Viewer.tsx</code></td></tr>
+<tr><td>5. Analytics</td><td><code>server/src</code></td><td><code>GET /api/files/:id/analytics</code></td><td><code>services/analytics.ts</code>, <code>models/fileEvents.ts</code>, <code>pages/FileAnalytics.tsx</code></td></tr>
+<tr><td>6. Usage</td><td><code>server/src</code></td><td><code>routes/usage.ts</code></td><td><code>services/usage.ts</code>, <code>components/UsagePanel.tsx</code></td></tr>
+<tr><td>7. Agent keys</td><td><code>server/src</code></td><td><code>routes/apiKeys.ts</code></td><td><code>services/apiKeys.ts</code>, <code>scripts/agent-key.ts</code>, <code>pages/Agents.tsx</code></td></tr>
+<tr><td>8. MCP server</td><td><code>mcp/src</code></td><td><code>index.ts</code></td><td><code>client.ts</code>, <code>upload.ts</code></td></tr>
+<tr><td>9. Web app</td><td><code>web/src</code></td><td><code>main.tsx</code>, <code>App.tsx</code></td><td><code>components/AppShell.tsx</code>, <code>pages/Landing.tsx</code>, <code>theme.css</code></td></tr>
+</table></div>
+
+<h3 id="codemap-start">Where to start reading</h3>
+<ol>
+<li><code>server/db/schema.sql</code>: the four tables, so every later name has a home.</li>
+<li><code>server/src/index.ts</code>: what runs and in which order.</li>
+<li><code>server/src/middlewares/auths.ts</code>: who may call what.</li>
+<li><code>server/src/services/files.ts</code>: the life of a file, from pending to deleted.</li>
+<li><code>server/src/services/storage.ts</code>: every place R2 is touched.</li>
+<li><code>web/src/upload.ts</code>: the browser half of an upload.</li>
+<li><code>server/src/services/analytics.ts</code>: how a visit becomes a row.</li>
+<li><code>mcp/src/index.ts</code>: how the agent sees the drive, and the confirmation gate.</li>
+</ol>
+
+<h2 id="notcovered">Not covered</h2>
+<div class="warn">
+<ul>
+<li><b>Tests:</b> the repo has no automated test suite. The behaviour above was checked by hand while building.</li>
+<li><b>Changing the password or email:</b> there is no screen or API for it.</li>
+<li><b>Several users:</b> data is scoped per user, but there is no way to add a second user from the app.</li>
+<li><b>Remote MCP:</b> only the local (stdio) server exists. There is no <code>/mcp</code> endpoint or OAuth flow.</li>
+<li><b>Publishing:</b> <code>open-drive-mcp</code> is not on npm. Outside development, the setup line's <code>npx -y open-drive-mcp</code> will not work until it is published.</li>
+<li><b>Full deployment:</b> only the landing page is deployed. Hosting the server is described in the README but not set up.</li>
+<li><b>Other agents' config:</b> the Codex, Cursor and OpenCode setup lines were written from memory of their formats and were not tested in those apps.</li>
+<li><b>Cloudflare analytics:</b> the operations query has not been run against a real <code>CF_API_TOKEN</code>.</li>
+<li><b>Rate limits:</b> only sign-in is rate limited.</li>
+<li><b>Large uploads on real R2:</b> multipart uploads over 100 MB were not tested end to end.</li>
+</ul>
+</div>
+</main>
+</div>
+</body>
+</html>

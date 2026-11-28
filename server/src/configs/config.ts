@@ -25,7 +25,6 @@ export const config = {
     JWT_SECRET: required('JWT_SECRET'),
     JWT_TTL_SECONDS: 7 * 24 * 3600,
     COOKIE_NAME: 'opendrive_session',
-    MIN_PASSWORD_LENGTH: 8,
     ADMIN_EMAIL: process.env.ADMIN_EMAIL || '',
     ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
   },
