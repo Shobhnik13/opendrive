@@ -2,7 +2,7 @@
 
 **Your own file drive, on your own domain.** Upload PDFs, videos, photos and anything else. Everything stays private until you flip one switch and send a short link like `files.yourdomain.com/k3x9QaBc`. You can see who opened each file, and your coding agent can run the drive for you.
 
-![Open Drive landing page](docs/landing-dark.png)
+![Open Drive landing page](.github/assets/landing.png)
 
 ## Why
 
@@ -15,7 +15,7 @@ Sharing a file usually means a long Drive or Dropbox link, someone else's logo, 
 - **Free to run.** Files live in your own Cloudflare R2 bucket, and most people never leave its free plan. Downloads cost nothing.
 - **Works with your agent.** Claude Code, Codex, Cursor or OpenCode can upload, share, rename and tidy your files. Before anything risky, the agent asks you first.
 
-![Connecting an agent in Open Drive](docs/agents.png)
+![Connecting an agent in Open Drive](.github/assets/agents.png)
 
 ## Self-host it
 
