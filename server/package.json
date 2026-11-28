@@ -8,7 +8,8 @@
     "start": "node --env-file-if-exists=../.env dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:init": "tsx --env-file-if-exists=../.env scripts/db-init.ts",
-    "r2:cors": "tsx --env-file-if-exists=../.env scripts/r2-cors.ts"
+    "r2:cors": "tsx --env-file-if-exists=../.env scripts/r2-cors.ts",
+    "agent:key": "tsx --env-file-if-exists=../.env scripts/agent-key.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.723.0",

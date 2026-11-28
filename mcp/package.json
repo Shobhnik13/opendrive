@@ -1,0 +1,27 @@
+{
+  "name": "open-drive-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets coding agents manage an Open Drive: upload, share, rename, delete and read analytics.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "open-drive-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx src/index.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

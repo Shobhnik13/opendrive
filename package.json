@@ -4,16 +4,18 @@
   "type": "module",
   "workspaces": [
     "server",
-    "web"
+    "web",
+    "mcp"
   ],
   "scripts": {
     "dev": "concurrently -n server,web -c blue,magenta \"npm run dev -w server\" \"npm run dev -w web\"",
-    "build": "npm run build -w web && npm run build -w server",
+    "build": "npm run build -w web && npm run build -w server && npm run build -w mcp",
     "start": "npm run start -w server",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web && npm run typecheck -w mcp",
     "db:init": "npm run db:init -w server",
     "r2:cors": "npm run r2:cors -w server",
-    "beautify": "prettier --write \"server/{src,scripts}/**/*.ts\" \"web/src/**/*.{ts,tsx,css}\""
+    "beautify": "prettier --write \"server/{src,scripts}/**/*.ts\" \"web/src/**/*.{ts,tsx,css}\"",
+    "agent:key": "npm run agent:key -w server --"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

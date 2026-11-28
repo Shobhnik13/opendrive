@@ -7,6 +7,7 @@ import path from 'node:path';
 
 import authMiddleware from './middlewares/auths.js';
 
+import apiKeysRouter from './routes/apiKeys.js';
 import authsRouter from './routes/auths.js';
 import filesRouter from './routes/files.js';
 import publicRouter from './routes/public.js';
@@ -44,6 +45,7 @@ app.use(express.json({limit: '1mb'}));
 app.use('/api', authMiddleware);
 
 // Routes
+app.use('/api/api-keys', apiKeysRouter);
 app.use('/api/auths', authsRouter);
 app.use('/api/files', filesRouter);
 app.use('/api/public', publicRouter);

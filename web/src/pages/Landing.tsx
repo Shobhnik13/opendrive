@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import type {CSSProperties, PointerEvent, ReactNode} from 'react';
 
-import {ArrowIcon, GitHubIcon, ReplayIcon, StarIcon} from '../components/icons';
+import {ArrowIcon, CheckIcon, ClaudeIcon, GitHubIcon, ReplayIcon, StarIcon} from '../components/icons';
 import {Logo} from '../components/Logo';
 import {OnboardAgentButton, REPOSITORY_URL} from '../components/OnboardAgentButton';
 import {ThemeToggle} from '../components/ThemeToggle';
@@ -12,30 +12,34 @@ const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const POINTS = [
   {title: 'Private by default', body: 'Every upload starts private. Only you, logged in, can open it. Nothing is listed or indexed.'},
   {title: 'One short link', body: 'Flip a file to public and the link is copied: your domain, eight characters, no account wall.'},
-  {title: 'Take it back', body: 'Switch it to private, or make a new link and the old one stops working. Delete removes the bytes from R2.'},
+  {title: 'Take it back', body: 'Switch it to private, or make a new link and the old one stops working. Delete removes the file for good.'},
 ];
 
 const STEPS = [
-  {label: '01 · Upload', title: 'Drop it anywhere', body: 'Files go from the browser straight into Cloudflare R2. Big videos upload in parallel parts, so 4 GB works like 4 MB.'},
-  {label: '02 · Keep', title: 'Private until you say so', body: 'Your files sit behind one password. The share link of a private file returns “not found”, so nobody can probe for it.'},
+  {label: '01 · Upload', title: 'Drop it anywhere', body: 'Drag files onto the page. Big videos upload in parallel pieces, so 4 GB feels like 4 MB.'},
+  {label: '02 · Keep', title: 'Private until you say so', body: 'Your files sit behind your own account. A private file’s link shows “not found”, so nobody can even tell it exists.'},
   {label: '03 · Share', title: 'Flip one switch', body: 'Public gives a clean page: the PDF reader, a video player with seeking, images and audio, and a download button.'},
-  {label: '04 · Watch', title: 'See the month', body: 'Storage, Class A and Class B operations against the R2 free tier, read from Cloudflare analytics, with a bill estimate.'},
+  {label: '04 · Watch', title: 'See who opened it', body: 'Views, unique visitors, downloads and where people came from, for every file. Plus how much of the free plan is left.'},
 ];
 
 const FEATURES = [
   {name: 'PDF reader', detail: 'Opens in the browser. No download needed to read it.'},
-  {name: 'Video streaming', detail: 'Range requests straight from R2, so seeking works on long recordings.'},
+  {name: 'Video streaming', detail: 'Skip to any point, even in long recordings. No waiting for the whole file.'},
   {name: 'Images and audio', detail: 'Shown inline, at full size, with the original file name.'},
-  {name: 'New link', detail: 'Rotate a share id when a link travels too far. The old one dies at once.'},
-  {name: 'Direct links', detail: 'Add /raw for a file you can embed, or ?download=1 to force the download.'},
-  {name: 'Zero egress fees', detail: 'R2 does not charge for downloads. A popular link costs reads, not bandwidth.'},
+  {name: 'Fresh links', detail: 'Make a new link when one travels too far. The old one stops working at once.'},
+  {name: 'Per-file analytics', detail: 'Views, unique visitors, downloads, sources and devices for every link you share.'},
+  {name: 'Any screen', detail: 'The viewer works on phones, tablets and desktops, in light or dark.'},
 ];
 
+const AGENT_ABILITIES = ['Upload from your laptop or any link', 'Share, rename and make fresh links', 'Find files and see who opened them', 'Check how much space is left'];
+
+const MCP_URL = `${REPOSITORY_URL}/tree/main/mcp`;
+
 const PRICES = [
-  {name: 'Storage', free: '10 GB', after: '$0.015 per GB-month'},
-  {name: 'Class A · uploads, lists', free: '1M ops', after: '$4.50 per million'},
-  {name: 'Class B · views, downloads', free: '10M ops', after: '$0.36 per million'},
-  {name: 'Egress · bandwidth', free: 'unlimited', after: 'always $0'},
+  {name: 'Storage', free: '10 GB', after: 'then about $0.015 per GB'},
+  {name: 'Uploads', free: '1 million', after: 'then $4.50 per million'},
+  {name: 'Views and downloads', free: '10 million', after: 'then $0.36 per million'},
+  {name: 'Bandwidth', free: 'unlimited', after: 'always free'},
 ];
 
 const DEMO_FILES = [
@@ -47,8 +51,8 @@ const DEMO_FILES = [
 
 const DEMO_METERS = [
   {label: 'Storage', value: '2.4 GB', limit: '10 GB', percent: 24},
-  {label: 'Class A', value: '1.2K', limit: '1M', percent: 2},
-  {label: 'Class B', value: '38K', limit: '10M', percent: 3},
+  {label: 'Uploads', value: '1.2K', limit: '1M', percent: 2},
+  {label: 'Views', value: '38K', limit: '10M', percent: 3},
 ];
 
 export function Landing() {
@@ -66,8 +70,9 @@ export function Landing() {
           <Logo />
           <nav className="marketing-links" aria-label="Sections">
             <a href="#how-it-works">How it works</a>
-            <a href="#usage">Free tier</a>
+            <a href="#usage">Pricing</a>
             <a href="#features">Features</a>
+            <a href="#agents">Agents</a>
           </nav>
           <div className="marketing-nav-actions">
             <ThemeToggle />
@@ -87,21 +92,24 @@ export function Landing() {
         <section className="hero">
           <div className="marketing-container hero-grid">
             <div className="hero-copy">
-              <p className="eyebrow reveal">Personal file drive · on Cloudflare R2</p>
+              <p className="eyebrow reveal">Your own file drive · self-hosted</p>
               <h1 className="hero-title reveal" style={{'--stagger': '80ms'} as CSSProperties}>
                 Your files, on your own domain. <span className="marker">Private until you share them.</span>
               </h1>
               <p className="hero-subtitle reveal" style={{'--stagger': '160ms'} as CSSProperties}>
-                Upload PDFs, videos and anything else. Keep them locked, or flip one switch and send a short link that opens a clean viewer. The month’s R2 usage sits on the same page.
+                Upload PDFs, videos and anything else. Keep them locked, or flip one switch and send a short link that opens a clean viewer. See who opened what. Or just ask your agent to do it.
               </p>
               <div className="hero-actions reveal" style={{'--stagger': '240ms'} as CSSProperties}>
                 {isLocal ? <MyFilesLink large /> : <GitHubStarLink emphasis="primary" large />}
-                <OnboardAgentButton large />
+                {isLocal ? <GitHubStarLink large /> : null}
+              </div>
+              <div className="hero-agent reveal" style={{'--stagger': '300ms'} as CSSProperties}>
+                <OnboardAgentButton />
               </div>
               <dl className="hero-facts reveal" style={{'--stagger': '320ms'} as CSSProperties}>
                 <div>
                   <dt>Stored in</dt>
-                  <dd>Cloudflare R2</dd>
+                  <dd>your own storage</dd>
                 </div>
                 <div>
                   <dt>Shared with</dt>
@@ -109,7 +117,7 @@ export function Landing() {
                 </div>
                 <div>
                   <dt>Costs</dt>
-                  <dd>$0 inside the free tier</dd>
+                  <dd>$0 on the free plan</dd>
                 </div>
               </dl>
             </div>
@@ -158,20 +166,20 @@ export function Landing() {
         <section className="marketing-section" id="usage">
           <div className="marketing-container split-grid">
             <div>
-              <p className="eyebrow">The free tier</p>
+              <p className="eyebrow">The free plan</p>
               <h2 className="section-title">
-                Know where the free tier ends. <em>Before the bill does.</em>
+                Know where the free plan ends. <em>Before the bill does.</em>
               </h2>
               <p className="section-body">
-                Every upload is one <code>Class A</code> operation, a big video one per part. Every view is one <code>Class B</code> operation, and video seeking adds a few more. Downloads themselves cost nothing. The drive reads these
-                numbers from Cloudflare each month and shows how close you are.
+                Files live in your own Cloudflare storage, and most people never leave its free plan. Every upload and every view counts a little, and big videos count a few more. The drive keeps an eye on it each month and shows how close
+                you are.
               </p>
-              <p className="footnote">Cloudflare R2 pricing, per account per month. Check Cloudflare’s pricing page for current numbers.</p>
+              <p className="footnote">Prices from Cloudflare, per month. Check their pricing page for current numbers.</p>
             </div>
             <ScrollReveal>
               <div className="price-card">
                 <div className="price-head">
-                  <span>R2 · per month</span>
+                  <span>Per month</span>
                   <span>free · then</span>
                 </div>
                 {PRICES.map((price) => (
@@ -205,6 +213,35 @@ export function Landing() {
           </div>
         </section>
 
+        <section className="marketing-section" id="agents">
+          <div className="marketing-container split-grid">
+            <div>
+              <p className="eyebrow">Works with your agent</p>
+              <h2 className="section-title">
+                Tell your agent. <em>It runs the drive for you.</em>
+              </h2>
+              <p className="section-body">Connect Claude Code, Codex, Cursor or OpenCode in about a minute. Your agent can upload, share and tidy your files, and tell you who opened them. Before anything risky, it asks you first.</p>
+              <ul className="agent-abilities">
+                {AGENT_ABILITIES.map((ability) => (
+                  <li key={ability}>
+                    <CheckIcon size={14} />
+                    {ability}
+                  </li>
+                ))}
+              </ul>
+              <div className="agent-cta">
+                <OnboardAgentButton />
+                <a className="text-link" href={MCP_URL} target="_blank" rel="noreferrer">
+                  Open-source MCP server <ArrowIcon size={13} />
+                </a>
+              </div>
+            </div>
+            <ScrollReveal>
+              <AgentChat host={host} />
+            </ScrollReveal>
+          </div>
+        </section>
+
         <section className="final-cta">
           <div className="marketing-container final-cta-inner">
             <h2>
@@ -212,9 +249,10 @@ export function Landing() {
             </h2>
             <p>Everything stays private until you flip the switch.</p>
             <div className="final-cta-actions">
-              {isLocal ? <MyFilesLink large /> : <OnboardAgentButton large />}
+              {isLocal ? <MyFilesLink large /> : null}
               <GitHubStarLink emphasis={isLocal ? 'secondary' : 'primary'} large />
             </div>
+            <OnboardAgentButton />
           </div>
         </section>
       </main>
@@ -223,7 +261,7 @@ export function Landing() {
         <div className="marketing-container marketing-footer-inner">
           <Logo />
           <span className="footer-links">
-            <span>Stored on Cloudflare R2</span>
+            <span>Self-hosted · MIT licensed</span>
             <a href={REPOSITORY_URL} target="_blank" rel="noreferrer" className="footer-link">
               GitHub
             </a>
@@ -274,7 +312,7 @@ function HeroDemo({host}: {host: string}) {
         </div>
         <div className="demo-usage">
           <div className="demo-usage-head">
-            <span>R2 · this month</span>
+            <span>This month</span>
             <span className="demo-ok">within free tier</span>
           </div>
           {DEMO_METERS.map((meter, index) => (
@@ -291,6 +329,53 @@ function HeroDemo({host}: {host: string}) {
           <p className="demo-caption">Example data</p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function AgentChat({host}: {host: string}) {
+  let lines: {who: 'you' | 'agent' | 'ask'; text: string; link?: string}[] = [
+    {who: 'you', text: 'Upload ~/Downloads/resume.pdf and share it'},
+    {who: 'agent', text: 'Uploaded resume.pdf (89 KB) and made it public.', link: `${host}/k3x9QaBc`},
+    {who: 'you', text: 'Delete old-resume.pdf'},
+    {who: 'ask', text: 'Delete “old-resume.pdf” for good? This cannot be undone.'},
+    {who: 'you', text: 'Yes'},
+    {who: 'agent', text: 'Deleted old-resume.pdf.'},
+    {who: 'you', text: 'Which file got the most views this week?'},
+    {who: 'agent', text: 'thesis-draft.pdf: 38 views from 21 people, mostly from LinkedIn.'},
+  ];
+
+  return (
+    <div className="chat-card">
+      <div className="chat-head">
+        <span className="chat-title">
+          <ClaudeIcon size={15} /> Claude Code
+        </span>
+        <span className="chat-status">
+          <span className="chat-dot" /> open-drive connected
+        </span>
+      </div>
+      <ol className="chat-lines">
+        {lines.map((line, index) => (
+          <li key={index} className={`chat-line chat-line-${line.who}`} style={{'--line-index': index} as CSSProperties}>
+            {line.who === 'ask' ? (
+              <div className="chat-ask">
+                <span>{line.text}</span>
+                <span className="chat-ask-actions">
+                  <span className="chat-yes">Yes</span>
+                  <span className="chat-no">No</span>
+                </span>
+              </div>
+            ) : (
+              <span className="chat-bubble">
+                {line.text}
+                {line.link ? <span className="chat-link">{line.link}</span> : null}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="demo-caption">Example conversation</p>
     </div>
   );
 }

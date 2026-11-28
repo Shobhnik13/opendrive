@@ -1,5 +1,8 @@
 'use strict';
 
+import fs from 'node:fs';
+import path from 'node:path';
+
 function required(name: string): string {
   let value = process.env[name];
 
@@ -52,6 +55,11 @@ export const config = {
     STORAGE_PER_GB_MONTH: 0.015,
     CLASS_A_PER_MILLION: 4.5,
     CLASS_B_PER_MILLION: 0.36,
+  },
+  MCP: {
+    PACKAGE: 'open-drive-mcp',
+    LOCAL_ENTRY: path.resolve(import.meta.dirname, '../../../mcp/dist/index.js'),
+    LOCAL_ENTRY_EXISTS: fs.existsSync(path.resolve(import.meta.dirname, '../../../mcp/dist/index.js')),
   },
   CACHE: {
     TIMEOUTS: {

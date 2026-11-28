@@ -2,10 +2,15 @@
 
 import type {NextFunction, Request, Response} from 'express';
 
+import * as apiKeysService from '../services/apiKeys.js';
 import * as authsService from '../services/auths.js';
 import {wrap} from '../services/wrapper.js';
 
 import {config} from '../configs/config.js';
+
+const SESSION_ONLY = /^\/api\/(users|api-keys)(\/|$)/;
+
+const READ_METHODS = ['GET', 'HEAD'];
 
 const URL_WHITELIST = [
   {methods: ['GET'], uri: /^\/api\/healthchecks$/},
@@ -25,6 +30,27 @@ async function authenticate(req: Request, _res: Response, next: NextFunction) {
 
     return next();
   }
+
+  if (token?.startsWith(apiKeysService.KEY_PREFIX)) {
+    let agent = await apiKeysService.verifyApiKey(token);
+
+    if (!agent) {
+      throw new Error('session_missing');
+    }
+
+    if (SESSION_ONLY.test(path)) {
+      throw new Error('key_not_allowed');
+    }
+
+    if (agent.scope === 'read' && !READ_METHODS.includes(req.method)) {
+      throw new Error('key_read_only');
+    }
+
+    req._user = agent;
+
+    return next();
+  }
+
   let user = await authsService.verifyToken(token);
 
   if (!user) {

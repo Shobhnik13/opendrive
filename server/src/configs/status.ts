@@ -14,6 +14,8 @@ const STATUSES: Record<string, {http: number; message: string}> = {
   input_invalid: {http: 400, message: 'Input is invalid'},
   authn_fail: {http: 401, message: 'Wrong email or password'},
   authr_fail: {http: 403, message: 'You do not have access to this'},
+  key_read_only: {http: 403, message: 'This agent key can only read'},
+  key_not_allowed: {http: 403, message: 'Agent keys cannot do this. Sign in to the app instead'},
   password_mismatch: {http: 400, message: 'Current password is wrong'},
   password_weak: {http: 400, message: 'New password must be at least 8 characters'},
   email_invalid: {http: 400, message: 'Enter a valid email address'},

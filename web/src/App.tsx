@@ -7,8 +7,6 @@ import {Landing} from './pages/Landing';
 import {Login} from './pages/Login';
 import {Viewer} from './pages/Viewer';
 
-const ADMIN_PATHS = ['app', 'login'];
-
 export function App() {
   let segment = window.location.pathname.split('/').filter(Boolean)[0];
 
@@ -16,37 +14,50 @@ export function App() {
     return <Landing />;
   }
 
-  return ADMIN_PATHS.includes(segment) ? <Admin /> : <Viewer shareId={segment} />;
+  if (segment === 'login') {
+    return <LoginRoute />;
+  }
+
+  return segment === 'app' ? <Drive /> : <Viewer shareId={segment} />;
 }
 
-function Admin() {
-  let [state, setState] = useState<'loading' | 'in' | 'out'>('loading');
+function safeNext(): string {
+  let next = new URLSearchParams(window.location.search).get('next') || '';
+
+  return /^\/app(\/|$|\?)/.test(next) ? next : '/app';
+}
+
+function LoginRoute() {
+  let [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    api('GET', '/auths')
+      .then(() => window.location.replace(safeNext()))
+      .catch(() => setChecking(false));
+  }, []);
+
+  if (checking) {
+    return <div className="brand-surface gate faint">Loading…</div>;
+  }
+
+  return <Login onLogin={() => window.location.replace(safeNext())} />;
+}
+
+function Drive() {
   let [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     api<{auth: {user: User}}>('GET', '/auths')
-      .then((data) => {
-        setUser(data.auth.user);
-        setState('in');
-      })
-      .catch(() => setState('out'));
+      .then((data) => setUser(data.auth.user))
+      .catch(() => {
+        let here = `${window.location.pathname}${window.location.search}`;
+        window.location.replace(here === '/app' ? '/login' : `/login?next=${encodeURIComponent(here)}`);
+      });
   }, []);
 
-  if (state === 'loading') {
+  if (!user) {
     return <div className="brand-surface gate faint">Loading…</div>;
   }
 
-  if (state === 'in' && user) {
-    return <AppShell user={user} onUserChange={setUser} onLogout={() => setState('out')} />;
-  }
-
-  return (
-    <Login
-      onLogin={(loggedIn) => {
-        setUser(loggedIn);
-        setState('in');
-        window.location.pathname.startsWith('/app') ? null : window.history.replaceState(null, '', '/app');
-      }}
-    />
-  );
+  return <AppShell user={user} onUserChange={setUser} onLogout={() => window.location.replace('/login')} />;
 }

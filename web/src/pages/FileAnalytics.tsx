@@ -1,7 +1,7 @@
 import {useEffect, useState} from 'react';
 
 import {api, shareUrl} from '../api';
-import {formatBytes, formatNumber, kindOf} from '../format';
+import {formatBytes, formatNumber, kindOf, timeAgo} from '../format';
 
 type Count = {value: string | null; count: number};
 
@@ -224,30 +224,6 @@ function Breakdown({title, rows, total, empty}: {title: string; rows: Count[]; t
 
 function shortDate(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {day: 'numeric', month: 'short', timeZone: 'UTC'});
-}
-
-function timeAgo(iso: string): string {
-  let seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  let steps: [number, string][] = [
-    [60, 'second'],
-    [60, 'minute'],
-    [24, 'hour'],
-    [30, 'day'],
-    [12, 'month'],
-  ];
-  let value = seconds;
-
-  for (let [size, unit] of steps) {
-    if (value < size) {
-      let rounded = Math.floor(value);
-
-      return unit === 'second' ? 'just now' : `${rounded} ${unit}${rounded === 1 ? '' : 's'} ago`;
-    }
-
-    value /= size;
-  }
-
-  return `${Math.floor(value)} years ago`;
 }
 
 function flag(code: string): string {

@@ -80,3 +80,28 @@ CREATE TABLE IF NOT EXISTS file_events (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_file_events_id ON file_events(id);
 CREATE INDEX IF NOT EXISTS idx_file_events_file_id_created_at ON file_events(file_id, created_at);
+
+DO $$ BEGIN
+  CREATE TYPE key_scope AS ENUM ('read', 'full');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+CREATE TABLE IF NOT EXISTS api_keys (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  key_prefix TEXT NOT NULL,
+  key_hash TEXT NOT NULL,
+  scope key_scope NOT NULL DEFAULT 'full',
+  last_used_at TIMESTAMPTZ NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NULL,
+  deleted_at TIMESTAMPTZ NULL,
+
+  CONSTRAINT fk_api_keys_user_id FOREIGN KEY(user_id) REFERENCES users(id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_api_keys_id ON api_keys(id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_api_keys_key_hash ON api_keys(key_hash);
+CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON api_keys(user_id);

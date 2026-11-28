@@ -369,6 +369,98 @@ code {
   gap: 10px;
 }
 
+/* Onboard your agent pill */
+
+.agent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  height: 54px;
+  padding: 0 14px 0 24px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--paper-raised);
+  transition:
+    border-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+.agent-pill:hover,
+.agent-pill:focus-within {
+  border-color: var(--ink);
+  box-shadow: 4px 4px 0 var(--highlight);
+  transform: translate(-1px, -1px);
+}
+
+.agent-pill-label {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.agent-pill-label:focus-visible,
+.agent-pill-logo:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.agent-pill-logos {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agent-pill-logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 320ms var(--ease-spring);
+  transition-delay: calc(var(--logo-index, 0) * 40ms);
+}
+
+.agent-pill-logo svg {
+  width: 28px;
+  height: 28px;
+}
+
+.agent-pill-logo-codex svg {
+  width: 30px;
+  height: 30px;
+}
+
+.agent-pill-logo-cursor svg {
+  width: 26px;
+  height: 26px;
+}
+
+.agent-pill-logo-opencode svg {
+  width: 22px;
+  height: 22px;
+}
+
+.agent-pill:hover .agent-pill-logo {
+  transform: translateY(-3px);
+}
+
+.agent-pill .agent-pill-logo:hover {
+  transform: translateY(-3px) scale(1.15);
+  transition-delay: 0ms;
+}
+
 /* Onboard your agent dialog */
 
 .onboard-dialog {
@@ -468,6 +560,60 @@ code {
   height: 15px;
 }
 
+.onboard-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.onboard-path {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-small);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+.onboard-path strong {
+  font-size: 14px;
+}
+
+.onboard-path span {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.onboard-path:hover {
+  border-color: var(--ink);
+}
+
+.onboard-path.active {
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--highlight);
+  transform: translate(-1px, -1px);
+}
+
+.onboard-panel > .button {
+  justify-self: start;
+}
+
+.onboard-steps-large {
+  gap: 10px;
+  font-size: 15px;
+}
+
+.onboard-steps-large strong {
+  color: var(--ink);
+}
+
 .onboard-steps {
   margin: 0;
   padding-left: 18px;
@@ -534,6 +680,12 @@ code {
   }
 }
 
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
 @keyframes grow-y {
   from {
     transform: scaleY(0);
@@ -561,5 +713,43 @@ code {
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .onboard-paths {
+    grid-template-columns: 1fr;
+  }
+
+  .onboard-tabs {
+    flex-wrap: wrap;
+  }
+
+  .agent-pill {
+    gap: 10px;
+    height: 48px;
+    padding: 0 10px 0 16px;
+  }
+
+  .agent-pill-label {
+    font-size: 14px;
+  }
+
+  .agent-pill-long {
+    display: none;
+  }
+
+  .agent-pill-logos {
+    gap: 4px;
+  }
+
+  .agent-pill-logo {
+    width: 26px;
+    height: 26px;
+  }
+
+  .agent-pill-logo svg {
+    width: 22px;
+    height: 22px;
   }
 }

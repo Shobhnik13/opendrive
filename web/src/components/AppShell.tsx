@@ -5,16 +5,17 @@ import {api} from '../api';
 import type {Usage, User} from '../api';
 import {formatBytes} from '../format';
 import {Account} from '../pages/Account';
+import {Agents} from '../pages/Agents';
 import {FileAnalytics} from '../pages/FileAnalytics';
 import {Uploads} from '../pages/Uploads';
 import {UsagePage} from '../pages/UsagePage';
-import {FolderIcon, GaugeIcon, LogoutIcon, UserIcon} from './icons';
+import {AgentIcon, FolderIcon, GaugeIcon, LogoutIcon, UserIcon} from './icons';
 import {Logo} from './Logo';
 import {ThemeToggle} from './ThemeToggle';
 
-type View = 'uploads' | 'usage' | 'account' | 'analytics';
+type View = 'uploads' | 'usage' | 'agents' | 'account' | 'analytics';
 
-const TITLES: Record<View, string> = {uploads: 'Uploads', usage: 'Usage', account: 'Account', analytics: 'Analytics'};
+const TITLES: Record<View, string> = {uploads: 'Uploads', usage: 'Usage', agents: 'Agents', account: 'Account', analytics: 'Analytics'};
 
 function viewFromPath(): View {
   let [, segment, id] = window.location.pathname.split('/').filter(Boolean);
@@ -23,7 +24,7 @@ function viewFromPath(): View {
     return 'analytics';
   }
 
-  return segment === 'usage' || segment === 'account' ? segment : 'uploads';
+  return segment === 'usage' || segment === 'agents' || segment === 'account' ? segment : 'uploads';
 }
 
 function fileIdFromPath(): number | null {
@@ -80,7 +81,6 @@ export function AppShell({user, onUserChange, onLogout}: {user: User; onUserChan
 
   let logout = async () => {
     await api('POST', '/auths/logout').catch(() => null);
-    window.history.replaceState(null, '', '/app');
     onLogout();
   };
 
@@ -96,6 +96,7 @@ export function AppShell({user, onUserChange, onLogout}: {user: User; onUserChan
         <nav className="sidebar-nav" aria-label="Drive">
           <NavItem icon={<FolderIcon />} label="Uploads" meta={fileCount === null ? '' : String(fileCount)} active={view === 'uploads' || view === 'analytics'} onClick={() => go('uploads')} />
           <NavItem icon={<GaugeIcon />} label="Usage" meta={usage ? `${storagePercent.toFixed(storagePercent > 0 && storagePercent < 1 ? 1 : 0)}%` : ''} active={view === 'usage'} onClick={() => go('usage')} />
+          <NavItem icon={<AgentIcon />} label="Agents" meta="" active={view === 'agents'} onClick={() => go('agents')} />
           <NavItem icon={<UserIcon />} label="Account" meta="" active={view === 'account'} onClick={() => go('account')} />
         </nav>
 
@@ -128,6 +129,7 @@ export function AppShell({user, onUserChange, onLogout}: {user: User; onUserChan
         <Uploads hidden={view !== 'uploads'} onChange={() => loadUsage(true).catch(() => null)} onCount={setFileCount} onAnalytics={openAnalytics} />
         {view === 'analytics' && fileId ? <FileAnalytics key={fileId} fileId={fileId} onBack={() => go('uploads')} /> : null}
         {view === 'usage' ? <UsagePage usage={usage} refreshing={refreshing} onRefresh={() => loadUsage(true).catch(() => null)} /> : null}
+        {view === 'agents' ? <Agents /> : null}
         {view === 'account' ? <Account user={user} onUserChange={onUserChange} /> : null}
       </main>
     </div>
