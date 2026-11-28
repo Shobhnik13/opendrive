@@ -159,3 +159,7 @@ Per Cloudflare account, per month: 10 GB of storage, 1 million Class A operation
 - Deleting a file deletes the R2 object. The database keeps a soft-deleted row.
 - View and download URLs are presigned and expire after 6 hours. The viewer page asks for fresh ones on every visit.
 - Analytics days are counted in UTC.
+
+## License
+
+[MIT](LICENSE)
