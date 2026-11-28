@@ -1,0 +1,22 @@
+{
+  "name": "open-drive",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c blue,magenta \"npm run dev -w server\" \"npm run dev -w web\"",
+    "build": "npm run build -w web && npm run build -w server",
+    "start": "npm run start -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
+    "db:init": "npm run db:init -w server",
+    "r2:cors": "npm run r2:cors -w server",
+    "beautify": "prettier --write \"server/{src,scripts}/**/*.ts\" \"web/src/**/*.{ts,tsx,css}\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.4.2"
+  }
+}
