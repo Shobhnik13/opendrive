@@ -1,37 +1,44 @@
-import {createApiKey} from '../src/services/apiKeys.js';
+import { parseArgs } from 'node:util';
 
-import * as usersModel from '../src/models/users.js';
+import { config } from '../src/config.js';
+import { db } from '../src/db.js';
+import { createApiKey } from '../src/modules/api-keys/api-keys.service.js';
+import { findActiveUserByEmail } from '../src/modules/auth/users.repository.js';
 
-import {db} from '../src/configs/db.js';
+const { values } = parseArgs({
+  options: {
+    name: { type: 'string', default: 'Coding agent' },
+    scope: { type: 'string', default: 'full' },
+    email: { type: 'string', default: config.auth.adminEmail },
+    url: { type: 'string', default: `http://localhost:${config.port}` },
+  },
+});
 
-let args = process.argv.slice(2);
-let option = (name: string, fallback = '') => {
-  let index = args.indexOf(`--${name}`);
-
-  return index >= 0 && args[index + 1] ? args[index + 1] : fallback;
-};
-
-let name = option('name', 'Coding agent');
-let scope = option('scope', 'full');
-let email = option('email', process.env.ADMIN_EMAIL || '');
-let url = option('url', `http://localhost:${process.env.PORT || 3000}`);
+const { name, scope, email, url } = values;
 
 try {
-  let user = email ? await usersModel.getUser({email, active: true}) : null;
+  if (scope !== 'full' && scope !== 'read') {
+    throw new Error('--scope must be "full" or "read"');
+  }
+
+  const user = email ? await findActiveUserByEmail(email) : undefined;
 
   if (!user) {
-    console.error(`No account found${email ? ` for ${email}` : ''}. Start the server once so it creates the first account, or pass --email.`);
+    console.error(
+      `No account found${email ? ` for ${email}` : ''}. Start the server once so it creates the first account, or pass --email.`,
+    );
     process.exitCode = 1;
   } else {
-    let result = await createApiKey({userId: user.id, name, scope});
-    let key = (result.data as {api_key: {key: string}}).api_key.key;
+    const { key } = await createApiKey(user.id, name, scope);
 
-    console.log(`Agent key "${name}" (${scope}) created for ${user.email}. It is shown only once.\n`);
+    console.log(
+      `Agent key "${name}" (${scope}) created for ${user.email}. It is shown only once.\n`,
+    );
     console.log(`OPEN_DRIVE_URL=${url}`);
     console.log(`OPEN_DRIVE_KEY=${key}`);
   }
-} catch (err) {
-  console.error('Could not create the key:', (err as Error).message);
+} catch (error) {
+  console.error('Could not create the key:', (error as Error).message);
   process.exitCode = 1;
 } finally {
   await db.destroy();

@@ -1,22 +1,23 @@
-import {useEffect, useState} from 'react';
+import { useEffect, useState } from 'react';
 
-import {api} from '../api';
-import type {PublicFile} from '../api';
-import {Logo} from '../components/Logo';
-import {ThemeToggle} from '../components/ThemeToggle';
-import {formatBytes, formatDate, kindOf} from '../format';
+import { api } from '../lib/api';
+import type { PublicFile } from '../lib/api';
+import { Logo } from '../components/Logo';
+import { ThemeToggle } from '../components/ThemeToggle';
+import { formatBytes, formatDate, kindOf } from '../lib/format';
 
-export function Viewer({shareId}: {shareId: string}) {
-  let [file, setFile] = useState<PublicFile | null>(null);
-  let [missing, setMissing] = useState(false);
+export function Viewer({ shareId }: { shareId: string }) {
+  const [file, setFile] = useState<PublicFile | null>(null);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
-    let source = new URLSearchParams(window.location.search).get('s') || '';
+    const source = new URLSearchParams(window.location.search).get('s') || '';
 
-    api<{file: PublicFile}>('GET', `/public/${encodeURIComponent(shareId)}?ref=${encodeURIComponent(document.referrer)}&s=${encodeURIComponent(source)}`)
-      .then((data) => {
-        setFile(data.file);
-        document.title = data.file.name;
+    api.publicFiles
+      .get(shareId, { referrer: document.referrer, source })
+      .then((shared) => {
+        setFile(shared);
+        document.title = shared.name;
       })
       .catch(() => setMissing(true));
   }, [shareId]);
@@ -42,8 +43,8 @@ export function Viewer({shareId}: {shareId: string}) {
     return <div className="brand-surface gate faint">Loading…</div>;
   }
 
-  let kind = kindOf(file.mime_type);
-  let downloadHref = `/api/public/${encodeURIComponent(shareId)}/raw?download=1`;
+  const kind = kindOf(file.mime_type);
+  const downloadHref = `/api/public/${encodeURIComponent(shareId)}/raw?download=1`;
 
   return (
     <div className="brand-surface viewer">
@@ -68,7 +69,9 @@ export function Viewer({shareId}: {shareId: string}) {
 
       <main className="viewer-body">
         {kind === 'pdf' ? <iframe title={file.name} src={file.view_url} /> : null}
-        {kind === 'video' ? <video src={file.view_url} controls playsInline preload="metadata" /> : null}
+        {kind === 'video' ? (
+          <video src={file.view_url} controls playsInline preload="metadata" />
+        ) : null}
         {kind === 'image' ? <img src={file.view_url} alt={file.name} /> : null}
         {kind === 'audio' ? <audio src={file.view_url} controls preload="metadata" /> : null}
         {kind === 'other' ? (

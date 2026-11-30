@@ -1,34 +1,31 @@
-import {useCallback, useEffect, useState} from 'react';
-import type {FormEvent} from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 
-import {api} from '../api';
-import {CheckIcon} from '../components/icons';
-import {Modal} from '../components/Modal';
-import {formatDate, timeAgo} from '../format';
-import {AGENTS, connectSnippet, TRY_PROMPTS} from '../lib/agents';
-import type {AgentId} from '../lib/agents';
-
-type ApiKey = {id: number; name: string; key_prefix: string; scope: 'read' | 'full'; last_used_at: string | null; created_at: string};
-
-type Connect = {package: string; local_entry: string | null};
+import { api } from '../lib/api';
+import type { ApiKey, KeyScope } from '../lib/api';
+import { CheckIcon } from '../components/icons';
+import { Modal } from '../components/Modal';
+import { formatDate, timeAgo } from '../lib/format';
+import { AGENTS, connectSnippet, MCP_ENTRY_PLACEHOLDER, TRY_PROMPTS } from '../lib/agents';
+import type { AgentId } from '../lib/agents';
 
 export function Agents() {
-  let [keys, setKeys] = useState<ApiKey[]>([]);
-  let [connect, setConnect] = useState<Connect>({package: 'open-drive-mcp', local_entry: null});
-  let [agent, setAgent] = useState<AgentId>('claude-code');
-  let [name, setName] = useState('Claude Code');
-  let [nameTouched, setNameTouched] = useState(false);
-  let [scope, setScope] = useState<'full' | 'read'>('full');
-  let [created, setCreated] = useState<(ApiKey & {key: string; agent: AgentId}) | null>(null);
-  let [busy, setBusy] = useState(false);
-  let [error, setError] = useState('');
-  let [copied, setCopied] = useState('');
-  let [revoking, setRevoking] = useState<ApiKey | null>(null);
+  const [keys, setKeys] = useState<ApiKey[]>([]);
+  const [mcpEntry, setMcpEntry] = useState<string | null>(null);
+  const [agent, setAgent] = useState<AgentId>('claude-code');
+  const [name, setName] = useState('Claude Code');
+  const [nameTouched, setNameTouched] = useState(false);
+  const [scope, setScope] = useState<KeyScope>('full');
+  const [created, setCreated] = useState<(ApiKey & { key: string; agent: AgentId }) | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState('');
+  const [revoking, setRevoking] = useState<ApiKey | null>(null);
 
-  let load = useCallback(async () => {
-    let data = await api<{api_keys: ApiKey[]; connect: Connect}>('GET', '/api-keys');
+  const load = useCallback(async () => {
+    const data = await api.apiKeys.list();
     setKeys(data.api_keys);
-    setConnect(data.connect);
+    setMcpEntry(data.mcp_entry);
 
     return data.api_keys;
   }, []);
@@ -37,31 +34,34 @@ export function Agents() {
     load().catch((err) => setError(err.message));
   }, [load]);
 
-  let connected = Boolean(created && keys.find((key) => key.id === created.id)?.last_used_at);
+  const connected = Boolean(created && keys.find((key) => key.id === created.id)?.last_used_at);
 
   useEffect(() => {
     if (!created || connected) {
       return;
     }
 
-    let timer = window.setInterval(() => load().catch(() => null), 3000);
+    const timer = window.setInterval(() => load().catch(() => null), 3000);
 
     return () => window.clearInterval(timer);
   }, [created, connected, load]);
 
-  let pickAgent = (next: AgentId) => {
+  const pickAgent = (next: AgentId) => {
     setAgent(next);
-    nameTouched ? null : setName(AGENTS.find((entry) => entry.id === next)!.label);
+
+    if (!nameTouched) {
+      setName(AGENTS.find((entry) => entry.id === next)!.label);
+    }
   };
 
-  let create = async (event: FormEvent) => {
+  const create = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setError('');
 
     try {
-      let data = await api<{api_key: ApiKey & {key: string}}>('POST', '/api-keys', {name, scope});
-      setCreated({...data.api_key, agent});
+      const apiKey = await api.apiKeys.create(name, scope);
+      setCreated({ ...apiKey, agent });
       await load();
     } catch (err) {
       setError((err as Error).message);
@@ -70,25 +70,31 @@ export function Agents() {
     }
   };
 
-  let copy = async (text: string, label: string) => {
+  const copy = async (text: string, label: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(label);
     window.setTimeout(() => setCopied(''), 1800);
   };
 
-  let revoke = async (key: ApiKey) => {
+  const revoke = async (key: ApiKey) => {
     try {
-      await api('PUT', `/api-keys/${key.id}`, {active: 0});
+      await api.apiKeys.revoke(key.id);
       setKeys((all) => all.filter((entry) => entry.id !== key.id));
-      created?.id === key.id ? setCreated(null) : null;
+
+      if (created?.id === key.id) {
+        setCreated(null);
+      }
+
       setRevoking(null);
     } catch (err) {
       setError((err as Error).message);
     }
   };
 
-  let createdAgent = created ? AGENTS.find((entry) => entry.id === created.agent)! : null;
-  let snippet = created ? connectSnippet(created.agent, {url: window.location.origin, key: created.key, localEntry: connect.local_entry, packageName: connect.package}) : '';
+  const createdAgent = created ? AGENTS.find((entry) => entry.id === created.agent)! : null;
+  const snippet = created
+    ? connectSnippet(created.agent, { url: window.location.origin, key: created.key, mcpEntry })
+    : '';
 
   return (
     <section className="view">
@@ -114,7 +120,14 @@ export function Agents() {
               <h3>Pick your agent</h3>
               <div className="agent-picker" role="radiogroup" aria-label="Agent">
                 {AGENTS.map((entry) => (
-                  <button key={entry.id} type="button" role="radio" aria-checked={agent === entry.id} className={agent === entry.id ? 'agent-choice active' : 'agent-choice'} onClick={() => pickAgent(entry.id)}>
+                  <button
+                    key={entry.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={agent === entry.id}
+                    className={agent === entry.id ? 'agent-choice active' : 'agent-choice'}
+                    onClick={() => pickAgent(entry.id)}
+                  >
                     <span className="agent-choice-icon">{entry.icon}</span>
                     {entry.label}
                   </button>
@@ -143,11 +156,19 @@ export function Agents() {
                 <div className="field">
                   <span className="field-label">Access</span>
                   <div className="access-options">
-                    <button type="button" className={scope === 'full' ? 'access-option active' : 'access-option'} onClick={() => setScope('full')}>
+                    <button
+                      type="button"
+                      className={scope === 'full' ? 'access-option active' : 'access-option'}
+                      onClick={() => setScope('full')}
+                    >
                       <strong>Full access</strong>
                       <span>Upload, share, rename and delete. Asks you before anything risky.</span>
                     </button>
-                    <button type="button" className={scope === 'read' ? 'access-option active' : 'access-option'} onClick={() => setScope('read')}>
+                    <button
+                      type="button"
+                      className={scope === 'read' ? 'access-option active' : 'access-option'}
+                      onClick={() => setScope('read')}
+                    >
                       <strong>Read only</strong>
                       <span>Look through files, links, views and storage. Changes nothing.</span>
                     </button>
@@ -167,9 +188,22 @@ export function Agents() {
               <h3>Add it to {createdAgent ? createdAgent.label : 'your agent'}</h3>
               {created && createdAgent ? (
                 <>
-                  <p className="step-note">{createdAgent.where} The key is inside, and this is the only time it is shown.</p>
+                  <p className="step-note">
+                    {mcpEntry ? null : (
+                      <>
+                        The connector runs on your computer. Clone the repo, run{' '}
+                        <code>npm install && npm run build -w mcp</code>, and put its path in place
+                        of <code>{MCP_ENTRY_PLACEHOLDER}</code>.{' '}
+                      </>
+                    )}
+                    {createdAgent.where} The key is inside, and this is the only time it is shown.
+                  </p>
                   <div className="snippet">
-                    <button type="button" className="button button-primary button-small snippet-copy" onClick={() => copy(snippet, 'snippet')}>
+                    <button
+                      type="button"
+                      className="button button-primary button-small snippet-copy"
+                      onClick={() => copy(snippet, 'snippet')}
+                    >
                       {copied === 'snippet' ? (
                         <>
                           <CheckIcon /> Copied
@@ -182,7 +216,9 @@ export function Agents() {
                   </div>
                   <p className={connected ? 'connection connected' : 'connection'}>
                     <span className="connection-dot" />
-                    {connected ? `${createdAgent.label} is connected` : `Waiting for ${createdAgent.label} to connect…`}
+                    {connected
+                      ? `${createdAgent.label} is connected`
+                      : `Waiting for ${createdAgent.label} to connect…`}
                   </p>
                 </>
               ) : (
@@ -197,7 +233,13 @@ export function Agents() {
               <h3>Try asking</h3>
               <div className="prompt-chips">
                 {TRY_PROMPTS.map((prompt) => (
-                  <button key={prompt} type="button" className="prompt-chip" disabled={!created} onClick={() => copy(prompt, prompt)}>
+                  <button
+                    key={prompt}
+                    type="button"
+                    className="prompt-chip"
+                    disabled={!created}
+                    onClick={() => copy(prompt, prompt)}
+                  >
                     {copied === prompt ? 'Copied' : prompt}
                   </button>
                 ))}
@@ -222,9 +264,17 @@ export function Agents() {
                     {key.key_prefix}… · made {formatDate(key.created_at)}
                   </span>
                 </div>
-                <span className={key.scope === 'full' ? 'scope-chip full' : 'scope-chip'}>{key.scope === 'full' ? 'Full access' : 'Read only'}</span>
-                <span className="mono faint">{key.last_used_at ? `used ${timeAgo(key.last_used_at)}` : 'never used'}</span>
-                <button type="button" className="button button-secondary button-small" onClick={() => setRevoking(key)}>
+                <span className={key.scope === 'full' ? 'scope-chip full' : 'scope-chip'}>
+                  {key.scope === 'full' ? 'Full access' : 'Read only'}
+                </span>
+                <span className="mono faint">
+                  {key.last_used_at ? `used ${timeAgo(key.last_used_at)}` : 'never used'}
+                </span>
+                <button
+                  type="button"
+                  className="button button-secondary button-small"
+                  onClick={() => setRevoking(key)}
+                >
                   Revoke
                 </button>
               </li>
@@ -238,10 +288,15 @@ export function Agents() {
       {revoking ? (
         <Modal eyebrow="Agent key" title={<>Revoke this key?</>} onClose={() => setRevoking(null)}>
           <p className="modal-body">
-            <strong>{revoking.name}</strong> stops working right away. Any agent using it loses access to your drive. Your files are not touched.
+            <strong>{revoking.name}</strong> stops working right away. Any agent using it loses
+            access to your drive. Your files are not touched.
           </p>
           <div className="modal-actions">
-            <button type="button" className="button button-secondary" onClick={() => setRevoking(null)}>
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => setRevoking(null)}
+            >
               Cancel
             </button>
             <button type="button" className="button button-danger" onClick={() => revoke(revoking)}>

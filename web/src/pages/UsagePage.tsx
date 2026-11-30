@@ -1,7 +1,15 @@
-import type {Usage} from '../api';
-import {UsagePanel} from '../components/UsagePanel';
+import type { Usage } from '../lib/api';
+import { UsagePanel } from '../components/UsagePanel';
 
-export function UsagePage({usage, refreshing, onRefresh}: {usage: Usage | null; refreshing: boolean; onRefresh: () => void}) {
+export function UsagePage({
+  usage,
+  refreshing,
+  onRefresh,
+}: {
+  usage: Usage | null;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
   return (
     <section className="view">
       <div className="view-heading">

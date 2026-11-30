@@ -1,36 +1,61 @@
-import {useState} from 'react';
-import type {FormEvent} from 'react';
+import { useState, type FormEvent } from 'react';
 
-import type {FileItem} from '../api';
-import {Modal} from './Modal';
+import type { FileItem } from '../lib/api';
+import { Modal } from './Modal';
 
 export type FileAction = 'rename' | 'rotate' | 'delete';
 
-export function FileDialog({action, file, onClose, onConfirm}: {action: FileAction; file: FileItem; onClose: () => void; onConfirm: (body: Record<string, unknown>) => Promise<boolean>}) {
-  let [busy, setBusy] = useState(false);
+type Props = {
+  action: FileAction;
+  file: FileItem;
+  onClose: () => void;
+  /** Each handler resolves to true when the change worked, which closes the dialog. */
+  onRename: (name: string) => Promise<boolean>;
+  onRotate: () => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
+};
 
-  let run = async (body: Record<string, unknown>) => {
+export function FileDialog({ action, file, onClose, onRename, onRotate, onDelete }: Props) {
+  const [busy, setBusy] = useState(false);
+
+  const run = async (change: () => Promise<boolean>) => {
     setBusy(true);
-    let ok = await onConfirm(body);
+    const ok = await change();
     setBusy(false);
-    ok ? onClose() : null;
+
+    if (ok) {
+      onClose();
+    }
   };
 
   if (action === 'rename') {
-    return <RenameDialog file={file} busy={busy} onClose={onClose} onSave={(name) => run({name})} />;
+    return (
+      <RenameDialog
+        file={file}
+        busy={busy}
+        onClose={onClose}
+        onSave={(name) => run(() => onRename(name))}
+      />
+    );
   }
 
   if (action === 'rotate') {
     return (
       <Modal eyebrow="Share link" title={<>Make a new link?</>} onClose={onClose}>
         <p className="modal-body">
-          <strong>{file.name}</strong> gets a fresh link and the old one stops working right away. Anyone you shared it with will need the new link.
+          <strong>{file.name}</strong> gets a fresh link and the old one stops working right away.
+          Anyone you shared it with will need the new link.
         </p>
         <div className="modal-actions">
           <button type="button" className="button button-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="button button-primary" disabled={busy} onClick={() => run({rotate_share_id: true})}>
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={busy}
+            onClick={() => run(onRotate)}
+          >
             {busy ? 'Making…' : 'Make new link'}
           </button>
         </div>
@@ -41,13 +66,20 @@ export function FileDialog({action, file, onClose, onConfirm}: {action: FileActi
   return (
     <Modal eyebrow="Delete file" title={<>Delete this file?</>} onClose={onClose}>
       <p className="modal-body">
-        <strong>{file.name}</strong> is removed for good{file.visibility === 'public' ? ', and its share link stops working' : ''}. This cannot be undone.
+        <strong>{file.name}</strong> is removed for good
+        {file.visibility === 'public' ? ', and its share link stops working' : ''}. This cannot be
+        undone.
       </p>
       <div className="modal-actions">
         <button type="button" className="button button-secondary" onClick={onClose}>
           Cancel
         </button>
-        <button type="button" className="button button-danger" disabled={busy} onClick={() => run({active: 0})}>
+        <button
+          type="button"
+          className="button button-danger"
+          disabled={busy}
+          onClick={() => run(onDelete)}
+        >
           {busy ? 'Deleting…' : 'Delete file'}
         </button>
       </div>
@@ -55,14 +87,29 @@ export function FileDialog({action, file, onClose, onConfirm}: {action: FileActi
   );
 }
 
-function RenameDialog({file, busy, onClose, onSave}: {file: FileItem; busy: boolean; onClose: () => void; onSave: (name: string) => void}) {
-  let [name, setName] = useState(file.name);
-  let trimmed = name.trim();
-  let problem = !trimmed ? 'Name cannot be empty' : trimmed.length > 255 ? 'Name is too long' : '';
+type RenameProps = {
+  file: FileItem;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (name: string) => void;
+};
 
-  let submit = (event: FormEvent) => {
+function RenameDialog({ file, busy, onClose, onSave }: RenameProps) {
+  const [name, setName] = useState(file.name);
+  const trimmed = name.trim();
+  const problem = !trimmed
+    ? 'Name cannot be empty'
+    : trimmed.length > 255
+      ? 'Name is too long'
+      : '';
+  const unchanged = trimmed === file.name;
+
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    !problem && trimmed !== file.name ? onSave(trimmed) : null;
+
+    if (!problem && !unchanged) {
+      onSave(trimmed);
+    }
   };
 
   return (
@@ -75,7 +122,8 @@ function RenameDialog({file, busy, onClose, onSave}: {file: FileItem; busy: bool
             value={name}
             autoFocus
             onFocus={(event) => {
-              let dot = file.name.lastIndexOf('.');
+              // Select the name without its extension, like Finder does.
+              const dot = file.name.lastIndexOf('.');
               event.target.setSelectionRange(0, dot > 0 ? dot : file.name.length);
             }}
             onChange={(event) => setName(event.target.value)}
@@ -86,7 +134,10 @@ function RenameDialog({file, busy, onClose, onSave}: {file: FileItem; busy: bool
           <button type="button" className="button button-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button className="button button-primary" disabled={busy || Boolean(problem) || trimmed === file.name}>
+          <button
+            className="button button-primary"
+            disabled={busy || Boolean(problem) || unchanged}
+          >
             {busy ? 'Saving…' : 'Save'}
           </button>
         </div>

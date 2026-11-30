@@ -1,7 +1,7 @@
-import type {User} from '../api';
-import {formatDate} from '../format';
+import type { User } from '../lib/api';
+import { formatDate } from '../lib/format';
 
-export function Account({user}: {user: User}) {
+export function Account({ user }: { user: User }) {
   return (
     <section className="view">
       <div className="view-heading">

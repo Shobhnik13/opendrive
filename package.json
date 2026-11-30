@@ -14,12 +14,18 @@
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web && npm run typecheck -w mcp",
     "db:init": "npm run db:init -w server",
     "r2:cors": "npm run r2:cors -w server",
-    "beautify": "prettier --write \"server/{src,scripts}/**/*.ts\" \"web/src/**/*.{ts,tsx,css}\"",
-    "agent:key": "npm run agent:key -w server --"
+    "agent:key": "npm run agent:key -w server --",
+    "lint": "eslint .",
+    "format": "prettier --write \"server/{src,scripts}/**/*.ts\" \"mcp/src/**/*.ts\" \"web/src/**/*.{ts,tsx,css}\" \"*.{js,json}\"",
+    "check": "npm run typecheck && npm run lint"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
-    "prettier": "^3.4.2"
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.4.2",
+    "typescript-eslint": "^8.74.0"
   },
   "license": "MIT"
 }

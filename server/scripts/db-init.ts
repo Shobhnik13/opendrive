@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import {db} from '../src/configs/db.js';
+import { db } from '../src/db.js';
 
-let sql = fs.readFileSync(path.resolve(import.meta.dirname, '../db/schema.sql'), 'utf8');
+const sql = fs.readFileSync(path.resolve(import.meta.dirname, '../db/schema.sql'), 'utf8');
 
 try {
   await db.raw(sql);
   console.log('Schema applied');
-} catch (err) {
-  console.error('Schema failed:', (err as Error).message);
+} catch (error) {
+  console.error('Schema failed:', (error as Error).message);
   process.exitCode = 1;
 } finally {
   await db.destroy();

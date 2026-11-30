@@ -1,52 +1,94 @@
-import {useEffect, useRef, useState} from 'react';
-import type {CSSProperties, PointerEvent, ReactNode} from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 
-import {ArrowIcon, CheckIcon, ClaudeIcon, GitHubIcon, StarIcon} from '../components/icons';
-import {Logo} from '../components/Logo';
-import {OnboardAgentButton, REPOSITORY_URL} from '../components/OnboardAgentButton';
-import {ThemeToggle} from '../components/ThemeToggle';
+import { ArrowIcon, CheckIcon, ClaudeIcon, GitHubIcon, StarIcon } from '../components/icons';
+import { Logo } from '../components/Logo';
+import { OnboardAgentButton, REPOSITORY_URL } from '../components/OnboardAgentButton';
+import { ThemeToggle } from '../components/ThemeToggle';
 import '../landing.css';
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 const POINTS = [
-  {title: 'Private by default', body: 'Every upload starts private. Only you, logged in, can open it. Nothing is listed or indexed.'},
-  {title: 'One short link', body: 'Flip a file to public and the link is copied: your domain, eight characters, no account wall.'},
-  {title: 'Take it back', body: 'Switch it to private, or make a new link and the old one stops working. Delete removes the file for good.'},
+  {
+    title: 'Private by default',
+    body: 'Every upload starts private. Only you, logged in, can open it. Nothing is listed or indexed.',
+  },
+  {
+    title: 'One short link',
+    body: 'Flip a file to public and the link is copied: your domain, eight characters, no account wall.',
+  },
+  {
+    title: 'Take it back',
+    body: 'Switch it to private, or make a new link and the old one stops working. Delete removes the file for good.',
+  },
 ];
 
 const STEPS = [
-  {label: '01 · Upload', title: 'Drop it anywhere', body: 'Drag files onto the page. Big videos upload in parallel pieces, so 4 GB feels like 4 MB.'},
-  {label: '02 · Keep', title: 'Private until you say so', body: 'Your files sit behind your own account. A private file’s link shows “not found”, so nobody can even tell it exists.'},
-  {label: '03 · Share', title: 'Flip one switch', body: 'Public gives a clean page: the PDF reader, a video player with seeking, images and audio, and a download button.'},
-  {label: '04 · Watch', title: 'See who opened it', body: 'Views, unique visitors, downloads and where people came from, for every file. Plus how much of the free plan is left.'},
+  {
+    label: '01 · Upload',
+    title: 'Drop it anywhere',
+    body: 'Drag files onto the page. Big videos upload in parallel pieces, so 4 GB feels like 4 MB.',
+  },
+  {
+    label: '02 · Keep',
+    title: 'Private until you say so',
+    body: 'Your files sit behind your own account. A private file’s link shows “not found”, so nobody can even tell it exists.',
+  },
+  {
+    label: '03 · Share',
+    title: 'Flip one switch',
+    body: 'Public gives a clean page: the PDF reader, a video player with seeking, images and audio, and a download button.',
+  },
+  {
+    label: '04 · Watch',
+    title: 'See who opened it',
+    body: 'Views, unique visitors, downloads and where people came from, for every file. Plus how much of the free plan is left.',
+  },
 ];
 
 const FEATURES = [
-  {name: 'PDF reader', detail: 'Opens in the browser. No download needed to read it.'},
-  {name: 'Video streaming', detail: 'Skip to any point, even in long recordings. No waiting for the whole file.'},
-  {name: 'Images and audio', detail: 'Shown inline, at full size, with the original file name.'},
-  {name: 'Fresh links', detail: 'Make a new link when one travels too far. The old one stops working at once.'},
-  {name: 'Per-file analytics', detail: 'Views, unique visitors, downloads, sources and devices for every link you share.'},
-  {name: 'Any screen', detail: 'The viewer works on phones, tablets and desktops, in light or dark.'},
+  { name: 'PDF reader', detail: 'Opens in the browser. No download needed to read it.' },
+  {
+    name: 'Video streaming',
+    detail: 'Skip to any point, even in long recordings. No waiting for the whole file.',
+  },
+  { name: 'Images and audio', detail: 'Shown inline, at full size, with the original file name.' },
+  {
+    name: 'Fresh links',
+    detail: 'Make a new link when one travels too far. The old one stops working at once.',
+  },
+  {
+    name: 'Per-file analytics',
+    detail: 'Views, unique visitors, downloads, sources and devices for every link you share.',
+  },
+  {
+    name: 'Any screen',
+    detail: 'The viewer works on phones, tablets and desktops, in light or dark.',
+  },
 ];
 
 const ROTATING_WORDS = ['resume', 'PDFs', 'videos', 'photos', 'decks', 'voice notes'];
 
-const AGENT_ABILITIES = ['Upload from your laptop or any link', 'Share, rename and make fresh links', 'Find files and see who opened them', 'Check how much space is left'];
+const AGENT_ABILITIES = [
+  'Upload from your laptop or any link',
+  'Share, rename and make fresh links',
+  'Find files and see who opened them',
+  'Check how much space is left',
+];
 
 const MCP_URL = `${REPOSITORY_URL}/tree/main/mcp`;
 
 const PRICES = [
-  {name: 'Storage', free: '10 GB', after: 'then about $0.015 per GB'},
-  {name: 'Uploads', free: '1 million', after: 'then $4.50 per million'},
-  {name: 'Views and downloads', free: '10 million', after: 'then $0.36 per million'},
-  {name: 'Bandwidth', free: 'unlimited', after: 'always free'},
+  { name: 'Storage', free: '10 GB', after: 'then about $0.015 per GB' },
+  { name: 'Uploads', free: '1 million', after: 'then $4.50 per million' },
+  { name: 'Views and downloads', free: '10 million', after: 'then $0.36 per million' },
+  { name: 'Bandwidth', free: 'unlimited', after: 'always free' },
 ];
 
 export function Landing() {
-  let host = window.location.host;
-  let isLocal = LOCAL_HOSTNAMES.has(window.location.hostname);
+  const host = window.location.host;
+  const isLocal = LOCAL_HOSTNAMES.has(window.location.hostname);
 
   useEffect(() => {
     document.title = 'Open Drive · private by default, shared by link';
@@ -85,17 +127,19 @@ export function Landing() {
               Let your agent run the drive
               <ArrowIcon size={13} />
             </a>
-            <h1 className="hero-title reveal" style={{'--stagger': '80ms'} as CSSProperties}>
-              Your files, on your own domain. <span className="marker">Private until you share them.</span>
+            <h1 className="hero-title reveal" style={{ '--stagger': '80ms' } as CSSProperties}>
+              Your files, on your own domain.{' '}
+              <span className="marker">Private until you share them.</span>
             </h1>
-            <p className="hero-subtitle reveal" style={{'--stagger': '160ms'} as CSSProperties}>
-              Upload your <RotatingWord words={ROTATING_WORDS} /> and anything else. Keep them locked, or flip one switch and send a short link that opens a clean viewer.
+            <p className="hero-subtitle reveal" style={{ '--stagger': '160ms' } as CSSProperties}>
+              Upload your <RotatingWord words={ROTATING_WORDS} /> and anything else. Keep them
+              locked, or flip one switch and send a short link that opens a clean viewer.
             </p>
-            <div className="hero-actions reveal" style={{'--stagger': '240ms'} as CSSProperties}>
+            <div className="hero-actions reveal" style={{ '--stagger': '240ms' } as CSSProperties}>
               {isLocal ? <MyFilesLink large /> : <GitHubStarLink emphasis="primary" large />}
               {isLocal ? <GitHubStarLink large /> : null}
             </div>
-            <div className="hero-agent reveal" style={{'--stagger': '320ms'} as CSSProperties}>
+            <div className="hero-agent reveal" style={{ '--stagger': '320ms' } as CSSProperties}>
               <OnboardAgentButton />
             </div>
           </div>
@@ -105,7 +149,8 @@ export function Landing() {
           <div className="marketing-container">
             <p className="eyebrow">Why build it</p>
             <h2 className="section-statement">
-              Drive links are long, tied to an account and full of someone else’s logo. <em>This one is just mine.</em>
+              Drive links are long, tied to an account and full of someone else’s logo.{' '}
+              <em>This one is just mine.</em>
             </h2>
             <ScrollReveal className="problem-grid">
               {POINTS.map((point, index) => (
@@ -147,10 +192,13 @@ export function Landing() {
                 Know where the free plan ends. <em>Before the bill does.</em>
               </h2>
               <p className="section-body">
-                Files live in your own Cloudflare storage, and most people never leave its free plan. Every upload and every view counts a little, and big videos count a few more. The drive keeps an eye on it each month and shows how close
-                you are.
+                Files live in your own Cloudflare storage, and most people never leave its free
+                plan. Every upload and every view counts a little, and big videos count a few more.
+                The drive keeps an eye on it each month and shows how close you are.
               </p>
-              <p className="footnote">Prices from Cloudflare, per month. Check their pricing page for current numbers.</p>
+              <p className="footnote">
+                Prices from Cloudflare, per month. Check their pricing page for current numbers.
+              </p>
             </div>
             <ScrollReveal>
               <div className="price-card">
@@ -196,7 +244,11 @@ export function Landing() {
               <h2 className="section-title">
                 Tell your agent. <em>It runs the drive for you.</em>
               </h2>
-              <p className="section-body">Connect Claude Code, Codex, Cursor or OpenCode in about a minute. Your agent can upload, share and tidy your files, and tell you who opened them. Before anything risky, it asks you first.</p>
+              <p className="section-body">
+                Connect Claude Code, Codex, Cursor or OpenCode in about a minute. Your agent can
+                upload, share and tidy your files, and tell you who opened them. Before anything
+                risky, it asks you first.
+              </p>
               <ul className="agent-abilities">
                 {AGENT_ABILITIES.map((ability) => (
                   <li key={ability}>
@@ -238,7 +290,12 @@ export function Landing() {
           <Logo />
           <span className="footer-credit">
             Built by{' '}
-            <a href="https://github.com/Shobhnik13" target="_blank" rel="noreferrer" className="footer-link">
+            <a
+              href="https://github.com/Shobhnik13"
+              target="_blank"
+              rel="noreferrer"
+              className="footer-link"
+            >
               shobhnik
             </a>{' '}
             and a lot of
@@ -259,15 +316,18 @@ export function Landing() {
   );
 }
 
-function RotatingWord({words}: {words: string[]}) {
-  let [index, setIndex] = useState(0);
+function RotatingWord({ words }: { words: string[] }) {
+  const [index, setIndex] = useState(0);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
 
-    let timer = window.setInterval(() => setIndex((current) => (current + 1) % words.length), 2200);
+    const timer = window.setInterval(
+      () => setIndex((current) => (current + 1) % words.length),
+      2200,
+    );
 
     return () => window.clearInterval(timer);
   }, [words.length]);
@@ -282,21 +342,25 @@ function RotatingWord({words}: {words: string[]}) {
 }
 
 function moveHeroSpotlight(event: PointerEvent<HTMLElement>) {
-  let bounds = event.currentTarget.getBoundingClientRect();
+  const bounds = event.currentTarget.getBoundingClientRect();
   event.currentTarget.style.setProperty('--mx', `${event.clientX - bounds.left}px`);
   event.currentTarget.style.setProperty('--my', `${event.clientY - bounds.top}px`);
 }
 
-function AgentChat({host}: {host: string}) {
-  let lines: {who: 'you' | 'agent' | 'ask'; text: string; link?: string}[] = [
-    {who: 'you', text: 'Upload ~/Downloads/resume.pdf and share it'},
-    {who: 'agent', text: 'Uploaded resume.pdf (89 KB) and made it public.', link: `${host}/k3x9QaBc`},
-    {who: 'you', text: 'Delete old-resume.pdf'},
-    {who: 'ask', text: 'Delete “old-resume.pdf” for good? This cannot be undone.'},
-    {who: 'you', text: 'Yes'},
-    {who: 'agent', text: 'Deleted old-resume.pdf.'},
-    {who: 'you', text: 'Which file got the most views this week?'},
-    {who: 'agent', text: 'thesis-draft.pdf: 38 views from 21 people, mostly from LinkedIn.'},
+function AgentChat({ host }: { host: string }) {
+  const lines: { who: 'you' | 'agent' | 'ask'; text: string; link?: string }[] = [
+    { who: 'you', text: 'Upload ~/Downloads/resume.pdf and share it' },
+    {
+      who: 'agent',
+      text: 'Uploaded resume.pdf (89 KB) and made it public.',
+      link: `${host}/k3x9QaBc`,
+    },
+    { who: 'you', text: 'Delete old-resume.pdf' },
+    { who: 'ask', text: 'Delete “old-resume.pdf” for good? This cannot be undone.' },
+    { who: 'you', text: 'Yes' },
+    { who: 'agent', text: 'Deleted old-resume.pdf.' },
+    { who: 'you', text: 'Which file got the most views this week?' },
+    { who: 'agent', text: 'thesis-draft.pdf: 38 views from 21 people, mostly from LinkedIn.' },
   ];
 
   return (
@@ -311,7 +375,11 @@ function AgentChat({host}: {host: string}) {
       </div>
       <ol className="chat-lines">
         {lines.map((line, index) => (
-          <li key={index} className={`chat-line chat-line-${line.who}`} style={{'--line-index': index} as CSSProperties}>
+          <li
+            key={index}
+            className={`chat-line chat-line-${line.who}`}
+            style={{ '--line-index': index } as CSSProperties}
+          >
             {line.who === 'ask' ? (
               <div className="chat-ask">
                 <span>{line.text}</span>
@@ -334,7 +402,7 @@ function AgentChat({host}: {host: string}) {
   );
 }
 
-function MyFilesLink({large = false}: {large?: boolean}) {
+function MyFilesLink({ large = false }: { large?: boolean }) {
   return (
     <a href="/app" className={`button button-primary ${large ? 'button-large' : ''}`}>
       My files <ArrowIcon />
@@ -342,9 +410,21 @@ function MyFilesLink({large = false}: {large?: boolean}) {
   );
 }
 
-function GitHubStarLink({emphasis = 'secondary', large = false}: {emphasis?: 'primary' | 'secondary'; large?: boolean}) {
+function GitHubStarLink({
+  emphasis = 'secondary',
+  large = false,
+}: {
+  emphasis?: 'primary' | 'secondary';
+  large?: boolean;
+}) {
   return (
-    <a href={REPOSITORY_URL} target="_blank" rel="noreferrer" className={`button button-${emphasis} github-star ${large ? 'button-large' : ''}`} aria-label="Star Open Drive on GitHub">
+    <a
+      href={REPOSITORY_URL}
+      target="_blank"
+      rel="noreferrer"
+      className={`button button-${emphasis} github-star ${large ? 'button-large' : ''}`}
+      aria-label="Star Open Drive on GitHub"
+    >
       <GitHubIcon />
       <span>Star on GitHub</span>
       <span className="github-star-icon">
@@ -354,25 +434,25 @@ function GitHubStarLink({emphasis = 'secondary', large = false}: {emphasis?: 'pr
   );
 }
 
-function ScrollReveal({children, className}: {children: ReactNode; className?: string}) {
-  let target = useRef<HTMLDivElement>(null);
-  let [visible, setVisible] = useState(false);
+function ScrollReveal({ children, className }: { children: ReactNode; className?: string }) {
+  const target = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    let element = target.current;
+    const element = target.current;
 
     if (!element) {
       return;
     }
 
-    let observer = new IntersectionObserver(
+    const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
           setVisible(true);
           observer.disconnect();
         }
       },
-      {threshold: 0.18},
+      { threshold: 0.18 },
     );
 
     observer.observe(element);
@@ -387,15 +467,15 @@ function ScrollReveal({children, className}: {children: ReactNode; className?: s
   );
 }
 
-function SpotlightGrid({children}: {children: ReactNode}) {
-  let moveSpotlight = (event: PointerEvent<HTMLDivElement>) => {
-    let item = (event.target as HTMLElement).closest<HTMLElement>('.feature');
+function SpotlightGrid({ children }: { children: ReactNode }) {
+  const moveSpotlight = (event: PointerEvent<HTMLDivElement>) => {
+    const item = (event.target as HTMLElement).closest<HTMLElement>('.feature');
 
     if (!item) {
       return;
     }
 
-    let bounds = item.getBoundingClientRect();
+    const bounds = item.getBoundingClientRect();
     item.style.setProperty('--spot-x', `${event.clientX - bounds.left}px`);
     item.style.setProperty('--spot-y', `${event.clientY - bounds.top}px`);
   };

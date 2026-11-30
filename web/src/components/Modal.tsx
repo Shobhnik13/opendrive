@@ -1,13 +1,25 @@
-import {useEffect, useRef} from 'react';
-import type {ReactNode} from 'react';
+import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 
-export function Modal({eyebrow, title, children, onClose}: {eyebrow: string; title: ReactNode; children: ReactNode; onClose: () => void}) {
-  let dialog = useRef<HTMLDialogElement>(null);
+export function Modal({
+  eyebrow,
+  title,
+  children,
+  onClose,
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  children: ReactNode;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    let element = dialog.current;
+    const element = dialog.current;
 
-    element && !element.open ? element.showModal() : null;
+    if (element && !element.open) {
+      element.showModal();
+    }
 
     return () => element?.close();
   }, []);

@@ -1,8 +1,8 @@
-import {open, stat} from 'node:fs/promises';
+import { open, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-import type {DriveClient, DriveFile, Upload} from './client.js';
-import {DriveError} from './client.js';
+import type { DriveClient, DriveFile, UploadedPart } from './client.js';
+import { DriveError } from './client.js';
 
 const MIME_TYPES: Record<string, string> = {
   '.pdf': 'application/pdf',
@@ -37,20 +37,24 @@ export function mimeTypeOf(fileName: string): string {
   return MIME_TYPES[path.extname(fileName).toLowerCase()] || 'application/octet-stream';
 }
 
-export async function uploadLocalFile(client: DriveClient, filePath: string, name?: string): Promise<DriveFile> {
-  let resolved = path.resolve(filePath.replace(/^~(?=$|\/)/, process.env.HOME || '~'));
-  let info = await stat(resolved).catch(() => null);
+export async function uploadLocalFile(
+  client: DriveClient,
+  filePath: string,
+  name?: string,
+): Promise<DriveFile> {
+  const resolved = path.resolve(filePath.replace(/^~(?=$|\/)/, process.env.HOME || '~'));
+  const info = await stat(resolved).catch(() => null);
 
   if (!info || !info.isFile()) {
     throw new DriveError(`No file at ${resolved}`);
   }
 
-  let fileName = name || path.basename(resolved);
-  let handle = await open(resolved, 'r');
+  const fileName = name || path.basename(resolved);
+  const handle = await open(resolved, 'r');
 
   try {
-    return await _upload(client, fileName, mimeTypeOf(fileName), info.size, async (start, end) => {
-      let buffer = Buffer.alloc(end - start);
+    return await upload(client, fileName, mimeTypeOf(fileName), info.size, async (start, end) => {
+      const buffer = Buffer.alloc(end - start);
       await handle.read(buffer, 0, buffer.length, start);
 
       return buffer;
@@ -60,8 +64,12 @@ export async function uploadLocalFile(client: DriveClient, filePath: string, nam
   }
 }
 
-export async function uploadFromUrl(client: DriveClient, url: string, name?: string): Promise<DriveFile> {
-  let response = await fetch(url).catch((err) => {
+export async function uploadFromUrl(
+  client: DriveClient,
+  url: string,
+  name?: string,
+): Promise<DriveFile> {
+  const response = await fetch(url).catch((err) => {
     throw new DriveError(`Could not download ${url}: ${err.message}`);
   });
 
@@ -69,57 +77,78 @@ export async function uploadFromUrl(client: DriveClient, url: string, name?: str
     throw new DriveError(`Downloading ${url} failed with ${response.status}`);
   }
 
-  let buffer = Buffer.from(await response.arrayBuffer());
-  let fileName = name || decodeURIComponent(path.basename(new URL(url).pathname)) || 'download';
-  let mimeType = response.headers.get('content-type')?.split(';')[0] || mimeTypeOf(fileName);
+  const buffer = Buffer.from(await response.arrayBuffer());
+  const fileName = name || decodeURIComponent(path.basename(new URL(url).pathname)) || 'download';
+  const mimeType = response.headers.get('content-type')?.split(';')[0] || mimeTypeOf(fileName);
 
-  return _upload(client, fileName, mimeType, buffer.length, async (start, end) => buffer.subarray(start, end));
+  return upload(client, fileName, mimeType, buffer.length, async (start, end) =>
+    buffer.subarray(start, end),
+  );
 }
 
-async function _upload(client: DriveClient, name: string, mimeType: string, size: number, read: (start: number, end: number) => Promise<Buffer>): Promise<DriveFile> {
+/** Presigned upload: one PUT, or parallel part PUTs for big files, then tells the server it is done. */
+async function upload(
+  client: DriveClient,
+  name: string,
+  mimeType: string,
+  size: number,
+  read: (start: number, end: number) => Promise<Buffer>,
+): Promise<DriveFile> {
   if (size === 0) {
     throw new DriveError('The file is empty');
   }
 
-  let created = await client.request<{file: DriveFile & {upload: Upload}}>('POST', '/files', {name, mime_type: mimeType, size_bytes: size});
-  let {upload, ...file} = created.file;
+  const { file, upload: target } = await client.startUpload({
+    name,
+    mime_type: mimeType,
+    size_bytes: size,
+  });
 
   try {
-    if (upload.type === 'single') {
-      await _put(upload.url, await read(0, size), mimeType);
+    if (target.type === 'single') {
+      await putBytes(target.url, await read(0, size), mimeType);
 
-      return (await client.request<{file: DriveFile}>('PUT', `/files/${file.id}`, {status: 'ready'})).file;
+      return await client.completeUpload(file.id);
     }
 
-    let queue = [...upload.parts];
-    let done: {part_number: number; etag: string}[] = [];
+    const queue = [...target.parts];
+    const uploaded: UploadedPart[] = [];
 
-    let worker = async () => {
-      while (queue.length) {
-        let part = queue.shift()!;
-        let start = (part.part_number - 1) * upload.part_size;
-        let etag = await _put(part.url, await read(start, Math.min(start + upload.part_size, size)), null);
+    const worker = async () => {
+      for (let part = queue.shift(); part; part = queue.shift()) {
+        const start = (part.part_number - 1) * target.part_size;
+        const bytes = await read(start, Math.min(start + target.part_size, size));
 
-        done.push({part_number: part.part_number, etag});
+        uploaded.push({
+          part_number: part.part_number,
+          etag: await putBytes(part.url, bytes, null),
+        });
       }
     };
 
-    await Promise.all(Array.from({length: Math.min(PART_CONCURRENCY, upload.parts.length)}, worker));
+    await Promise.all(
+      Array.from({ length: Math.min(PART_CONCURRENCY, target.parts.length) }, worker),
+    );
 
-    return (await client.request<{file: DriveFile}>('PUT', `/files/${file.id}`, {status: 'ready', parts: done})).file;
-  } catch (err) {
-    await client.request('PUT', `/files/${file.id}`, {active: 0}).catch(() => null);
+    return await client.completeUpload(file.id, uploaded);
+  } catch (error) {
+    // Remove the half-made file so it does not linger as "upload incomplete".
+    await client.deleteFile(file.id).catch(() => undefined);
 
-    throw err;
+    throw error;
   }
 }
 
-async function _put(url: string, body: Buffer, contentType: string | null): Promise<string> {
-  let response = await fetch(url, {method: 'PUT', body: new Uint8Array(body), headers: contentType ? {'Content-Type': contentType} : {}});
+async function putBytes(url: string, body: Buffer, contentType: string | null): Promise<string> {
+  const response = await fetch(url, {
+    method: 'PUT',
+    body: new Uint8Array(body),
+    headers: contentType ? { 'Content-Type': contentType } : {},
+  });
 
   if (!response.ok) {
     throw new DriveError(`Upload to storage failed with ${response.status}`);
   }
 
-  return (response.headers.get('etag') || '').replaceAll('"', '');
+  return (response.headers.get('etag') ?? '').replaceAll('"', '');
 }

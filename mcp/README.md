@@ -4,13 +4,22 @@ MCP server for [Open Drive](https://github.com/Shobhnik13/open-drive), a self-ho
 
 ## Setup
 
-Create an agent key in your drive under **Agents**, then:
+The connector runs on your computer, so the agent can upload files from your disk. Build it once:
+
+```sh
+git clone https://github.com/Shobhnik13/open-drive.git
+cd open-drive
+npm install
+npm run build -w mcp
+```
+
+Create an agent key in your drive under **Agents**, then register the connector with your agent:
 
 ```sh
 claude mcp add open-drive --scope user \
   -e OPEN_DRIVE_URL=https://files.example.com \
   -e OPEN_DRIVE_KEY=od_live_... \
-  -- npx -y open-drive-mcp
+  -- node /path/to/open-drive/mcp/dist/index.js
 ```
 
 | Variable         | What it is                                   |

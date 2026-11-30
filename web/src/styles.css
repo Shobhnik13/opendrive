@@ -109,7 +109,9 @@ input:focus {
 .shell {
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
-  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 48px 48px;
   background-position: -1px -1px;
   background-attachment: fixed;
@@ -1325,7 +1327,10 @@ input:focus {
   grid-template-rows: auto 1fr;
   place-items: center;
   padding: 24px;
-  background-image: radial-gradient(color-mix(in srgb, var(--rule-strong) 70%, transparent) 1px, transparent 1px);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--rule-strong) 70%, transparent) 1px,
+    transparent 1px
+  );
   background-size: 22px 22px;
 }
 

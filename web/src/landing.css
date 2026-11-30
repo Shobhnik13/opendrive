@@ -68,7 +68,9 @@
   position: relative;
   overflow: hidden;
   border-bottom: 1px solid var(--rule);
-  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 48px 48px;
   background-position: center -1px;
 }
@@ -78,7 +80,11 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 40%), color-mix(in srgb, var(--highlight) 22%, transparent), transparent 70%);
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 40%),
+    color-mix(in srgb, var(--highlight) 22%, transparent),
+    transparent 70%
+  );
   transition: background 120ms linear;
 }
 
@@ -431,7 +437,11 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 50%), color-mix(in srgb, var(--highlight) 30%, transparent), transparent 70%);
+  background: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--highlight) 30%, transparent),
+    transparent 70%
+  );
   transition: opacity 260ms var(--ease-out);
 }
 
@@ -446,7 +456,10 @@
 .final-cta {
   padding: 128px 0;
   text-align: center;
-  background-image: radial-gradient(color-mix(in srgb, var(--rule-strong) 70%, transparent) 1px, transparent 1px);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--rule-strong) 70%, transparent) 1px,
+    transparent 1px
+  );
   background-size: 22px 22px;
 }
 

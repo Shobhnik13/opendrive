@@ -1,9 +1,5 @@
 {
-  "printWidth": 240,
-  "tabWidth": 2,
-  "useTabs": false,
+  "printWidth": 100,
   "singleQuote": true,
-  "semi": true,
-  "bracketSpacing": false,
-  "endOfLine": "lf"
+  "trailingComma": "all"
 }

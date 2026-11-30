@@ -1,38 +1,54 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import type {DragEvent, MouseEvent} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { DragEvent, MouseEvent } from 'react';
 
-import {api, shareUrl} from '../api';
-import type {FileItem} from '../api';
-import {FileDialog} from '../components/FileDialogs';
-import type {FileAction} from '../components/FileDialogs';
-import {UploadIcon} from '../components/icons';
-import {formatBytes, formatDate, kindOf} from '../format';
-import type {Kind} from '../format';
-import {uploadFile} from '../upload';
+import { api, shareUrl } from '../lib/api';
+import type { FileItem } from '../lib/api';
+import { FileDialog } from '../components/FileDialogs';
+import type { FileAction } from '../components/FileDialogs';
+import { UploadIcon } from '../components/icons';
+import { formatBytes, formatDate, kindOf } from '../lib/format';
+import type { Kind } from '../lib/format';
+import { uploadFile } from '../lib/upload';
 
-type UploadJob = {key: string; name: string; loaded: number; total: number; error?: string; controller: AbortController};
+type UploadJob = {
+  key: string;
+  name: string;
+  loaded: number;
+  total: number;
+  error?: string;
+  controller: AbortController;
+};
 
 const FILTERS: ('all' | Kind)[] = ['all', 'pdf', 'video', 'image', 'audio', 'other'];
 
-export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boolean; onChange: () => void; onCount: (count: number) => void; onAnalytics: (fileId: number) => void}) {
-  let [files, setFiles] = useState<FileItem[]>([]);
-  let [loaded, setLoaded] = useState(false);
-  let [jobs, setJobs] = useState<UploadJob[]>([]);
-  let [query, setQuery] = useState('');
-  let [filter, setFilter] = useState<'all' | Kind>('all');
-  let [action, setAction] = useState<{kind: FileAction; file: FileItem} | null>(null);
-  let [dragging, setDragging] = useState(false);
-  let [toast, setToast] = useState('');
-  let inputRef = useRef<HTMLInputElement>(null);
+export function Uploads({
+  hidden,
+  onChange,
+  onCount,
+  onAnalytics,
+}: {
+  hidden: boolean;
+  onChange: () => void;
+  onCount: (count: number) => void;
+  onAnalytics: (fileId: number) => void;
+}) {
+  const [files, setFiles] = useState<FileItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [jobs, setJobs] = useState<UploadJob[]>([]);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | Kind>('all');
+  const [action, setAction] = useState<{ kind: FileAction; file: FileItem } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [toast, setToast] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  let flash = (message: string) => {
+  const flash = (message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(''), 2500);
   };
 
-  let loadFiles = useCallback(async () => {
-    let data = await api<{files: FileItem[]}>('GET', '/files');
-    setFiles(data.files);
+  const loadFiles = useCallback(async () => {
+    setFiles(await api.files.list());
     setLoaded(true);
   }, []);
 
@@ -41,17 +57,20 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
   }, [loadFiles]);
 
   useEffect(() => {
-    loaded ? onCount(files.length) : null;
+    if (loaded) {
+      onCount(files.length);
+    }
   }, [files.length, loaded, onCount]);
 
-  let patchJob = (key: string, patch: Partial<UploadJob>) => setJobs((all) => all.map((job) => (job.key === key ? {...job, ...patch} : job)));
+  const patchJob = (key: string, patch: Partial<UploadJob>) =>
+    setJobs((all) => all.map((job) => (job.key === key ? { ...job, ...patch } : job)));
 
-  let startUploads = (list: FileList | File[]) => {
-    for (let file of Array.from(list)) {
-      let key = `${file.name}-${file.size}-${Math.random()}`;
-      let controller = new AbortController();
+  const startUploads = (list: FileList | File[]) => {
+    for (const file of Array.from(list)) {
+      const key = `${file.name}-${file.size}-${Math.random()}`;
+      const controller = new AbortController();
 
-      setJobs((all) => [...all, {key, name: file.name, loaded: 0, total: file.size, controller}]);
+      setJobs((all) => [...all, { key, name: file.name, loaded: 0, total: file.size, controller }]);
 
       uploadFile(file, (progress) => patchJob(key, progress), controller.signal)
         .then((uploaded) => {
@@ -59,28 +78,26 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
           setJobs((all) => all.filter((job) => job.key !== key));
           onChange();
         })
-        .catch((err) => patchJob(key, {error: err.message}));
+        .catch((err) => patchJob(key, { error: err.message }));
     }
   };
 
-  let onDrop = (event: DragEvent) => {
+  const onDrop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    event.dataTransfer.files.length ? startUploads(event.dataTransfer.files) : null;
+
+    if (event.dataTransfer.files.length) {
+      startUploads(event.dataTransfer.files);
+    }
   };
 
-  let update = async (file: FileItem, body: Record<string, unknown>) => {
+  const replaceFile = (updated: FileItem) =>
+    setFiles((all) => all.map((f) => (f.id === updated.id ? updated : f)));
+
+  /** Runs a change and shows its error as a toast. Resolves to null when it failed. */
+  const attempt = async <T,>(change: () => Promise<T>): Promise<T | null> => {
     try {
-      let data = await api<{file: FileItem}>('PUT', `/files/${file.id}`, body);
-
-      if (body.active === 0) {
-        setFiles((all) => all.filter((f) => f.id !== file.id));
-        onChange();
-      } else {
-        setFiles((all) => all.map((f) => (f.id === file.id ? data.file : f)));
-      }
-
-      return data.file;
+      return await change();
     } catch (err) {
       flash((err as Error).message);
 
@@ -88,56 +105,95 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
     }
   };
 
-  let copyLink = async (file: FileItem) => {
+  const copyLink = async (file: FileItem) => {
     await navigator.clipboard.writeText(shareUrl(file.share_id));
     flash(`Link copied · ${shareUrl(file.share_id).replace(/^https?:\/\//, '')}`);
   };
 
-  let togglePublic = async (file: FileItem) => {
-    let updated = await update(file, {visibility: file.visibility === 'public' ? 'private' : 'public'});
+  const togglePublic = async (file: FileItem) => {
+    const updated = await attempt(() =>
+      api.files.update(file.id, {
+        visibility: file.visibility === 'public' ? 'private' : 'public',
+      }),
+    );
 
-    updated?.visibility === 'public' ? await copyLink(updated) : null;
+    if (updated) {
+      replaceFile(updated);
+
+      if (updated.visibility === 'public') {
+        await copyLink(updated);
+      }
+    }
   };
 
-  let runAction = async (file: FileItem, body: Record<string, unknown>) => {
-    let updated = await update(file, body);
+  const rename = async (file: FileItem, name: string) => {
+    const updated = await attempt(() => api.files.update(file.id, { name }));
 
-    if (updated && body.rotate_share_id) {
-      await copyLink(updated);
-    }
-
-    if (updated && body.active === 0) {
-      flash(`Deleted ${file.name}`);
+    if (updated) {
+      replaceFile(updated);
     }
 
     return Boolean(updated);
   };
 
-  let openAction = (kind: FileAction, file: FileItem, event: MouseEvent<HTMLButtonElement>) => {
-    let menu = event.currentTarget.closest('details');
-    menu ? (menu.open = false) : null;
-    setAction({kind, file});
+  const rotateLink = async (file: FileItem) => {
+    const updated = await attempt(() => api.files.rotateLink(file.id));
+
+    if (updated) {
+      replaceFile(updated);
+      await copyLink(updated);
+    }
+
+    return Boolean(updated);
   };
 
-  let open = async (file: FileItem) => {
-    let tab = window.open('', '_blank');
+  const remove = async (file: FileItem) => {
+    const removed = await attempt(async () => {
+      await api.files.remove(file.id);
+
+      return true;
+    });
+
+    if (removed) {
+      setFiles((all) => all.filter((f) => f.id !== file.id));
+      onChange();
+      flash(`Deleted ${file.name}`);
+    }
+
+    return Boolean(removed);
+  };
+
+  const openAction = (kind: FileAction, file: FileItem, event: MouseEvent<HTMLButtonElement>) => {
+    closeMenu(event);
+    setAction({ kind, file });
+  };
+
+  const open = async (file: FileItem) => {
+    const tab = window.open('', '_blank');
 
     try {
-      let data = await api<{file: FileItem}>('GET', `/files/${file.id}`);
-      tab ? (tab.location.href = data.file.view_url!) : null;
+      const { view_url: viewUrl } = await api.files.get(file.id);
+
+      if (tab) {
+        tab.location.href = viewUrl;
+      }
     } catch (err) {
       tab?.close();
       flash((err as Error).message);
     }
   };
 
-  let visible = useMemo(() => {
-    let q = query.trim().toLowerCase();
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
 
-    return files.filter((file) => (filter === 'all' || kindOf(file.mime_type) === filter) && (!q || file.name.toLowerCase().includes(q)));
+    return files.filter(
+      (file) =>
+        (filter === 'all' || kindOf(file.mime_type) === filter) &&
+        (!q || file.name.toLowerCase().includes(q)),
+    );
   }, [files, query, filter]);
 
-  let publicCount = files.filter((file) => file.visibility === 'public').length;
+  const publicCount = files.filter((file) => file.visibility === 'public').length;
 
   return (
     <section
@@ -147,7 +203,11 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
         e.preventDefault();
         setDragging(true);
       }}
-      onDragLeave={(e) => (e.currentTarget === e.target || !e.relatedTarget ? setDragging(false) : null)}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target || !e.relatedTarget) {
+          setDragging(false);
+        }
+      }}
       onDrop={onDrop}
     >
       <input
@@ -156,7 +216,10 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
         multiple
         hidden
         onChange={(e) => {
-          e.target.files ? startUploads(e.target.files) : null;
+          if (e.target.files) {
+            startUploads(e.target.files);
+          }
+
           e.target.value = '';
         }}
       />
@@ -170,7 +233,11 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
             Uploads. <em>Private until you share them.</em>
           </h1>
         </div>
-        <button type="button" className="button button-primary" onClick={() => inputRef.current?.click()}>
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={() => inputRef.current?.click()}
+        >
           <UploadIcon /> Upload
         </button>
       </div>
@@ -185,13 +252,23 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
             <div key={job.key} className="job">
               <div className="job-row">
                 <span className="truncate">{job.name}</span>
-                <span className="mono faint">{job.error ? '' : `${formatBytes(job.loaded)} / ${formatBytes(job.total)}`}</span>
+                <span className="mono faint">
+                  {job.error ? '' : `${formatBytes(job.loaded)} / ${formatBytes(job.total)}`}
+                </span>
                 {job.error ? (
-                  <button type="button" className="text-button" onClick={() => setJobs((all) => all.filter((j) => j.key !== job.key))}>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => setJobs((all) => all.filter((j) => j.key !== job.key))}
+                  >
                     Dismiss
                   </button>
                 ) : (
-                  <button type="button" className="text-button" onClick={() => job.controller.abort()}>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => job.controller.abort()}
+                  >
                     Cancel
                   </button>
                 )}
@@ -200,7 +277,10 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
                 <p className="error">{job.error}</p>
               ) : (
                 <div className="track">
-                  <div className="fill" style={{width: `${job.total ? (job.loaded / job.total) * 100 : 0}%`}} />
+                  <div
+                    className="fill"
+                    style={{ width: `${job.total ? (job.loaded / job.total) * 100 : 0}%` }}
+                  />
                 </div>
               )}
             </div>
@@ -210,10 +290,22 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
 
       <section className="panel">
         <div className="toolbar">
-          <input className="search" placeholder="Search files" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input
+            className="search"
+            placeholder="Search files"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
           <div className="filters" role="tablist" aria-label="File type">
             {FILTERS.map((value) => (
-              <button key={value} type="button" role="tab" aria-selected={filter === value} className={filter === value ? 'filter active' : 'filter'} onClick={() => setFilter(value)}>
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={filter === value}
+                className={filter === value ? 'filter active' : 'filter'}
+                onClick={() => setFilter(value)}
+              >
                 {value}
               </button>
             ))}
@@ -224,9 +316,17 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
           <ul className="files">
             {visible.map((file) => (
               <li key={file.id} className="file">
-                <span className={`kind kind-${kindOf(file.mime_type)}`}>{kindOf(file.mime_type)}</span>
+                <span className={`kind kind-${kindOf(file.mime_type)}`}>
+                  {kindOf(file.mime_type)}
+                </span>
                 <div className="file-main">
-                  <button type="button" className="file-name" onClick={() => open(file)} disabled={file.status !== 'ready'} title={file.name}>
+                  <button
+                    type="button"
+                    className="file-name"
+                    onClick={() => open(file)}
+                    disabled={file.status !== 'ready'}
+                    title={file.name}
+                  >
                     {file.name}
                   </button>
                   <span className="mono faint">
@@ -234,7 +334,11 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
                     {file.status === 'ready' ? (
                       <>
                         {' · '}
-                        <button type="button" className="views-link" onClick={() => onAnalytics(file.id)}>
+                        <button
+                          type="button"
+                          className="views-link"
+                          onClick={() => onAnalytics(file.id)}
+                        >
                           {file.view_count} {file.view_count === 1 ? 'view' : 'views'}
                         </button>
                       </>
@@ -244,13 +348,28 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
                 </div>
                 <div className="file-actions">
                   {file.status === 'ready' ? (
-                    <label className="switch" title={file.visibility === 'public' ? 'Public: anyone with the link' : 'Private: only you'}>
-                      <input type="checkbox" checked={file.visibility === 'public'} onChange={() => togglePublic(file)} />
+                    <label
+                      className="switch"
+                      title={
+                        file.visibility === 'public'
+                          ? 'Public: anyone with the link'
+                          : 'Private: only you'
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        checked={file.visibility === 'public'}
+                        onChange={() => togglePublic(file)}
+                      />
                       <span>{file.visibility}</span>
                     </label>
                   ) : null}
                   {file.visibility === 'public' ? (
-                    <button type="button" className="button button-secondary button-small" onClick={() => copyLink(file)}>
+                    <button
+                      type="button"
+                      className="button button-secondary button-small"
+                      onClick={() => copyLink(file)}
+                    >
                       Copy link
                     </button>
                   ) : null}
@@ -261,8 +380,7 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
                         <button
                           type="button"
                           onClick={(event) => {
-                            let menu = event.currentTarget.closest('details');
-                            menu ? (menu.open = false) : null;
+                            closeMenu(event);
                             onAnalytics(file.id);
                           }}
                         >
@@ -273,11 +391,18 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
                         Rename
                       </button>
                       {file.visibility === 'public' ? (
-                        <button type="button" onClick={(event) => openAction('rotate', file, event)}>
+                        <button
+                          type="button"
+                          onClick={(event) => openAction('rotate', file, event)}
+                        >
                           New link
                         </button>
                       ) : null}
-                      <button type="button" className="danger" onClick={(event) => openAction('delete', file, event)}>
+                      <button
+                        type="button"
+                        className="danger"
+                        onClick={(event) => openAction('delete', file, event)}
+                      >
                         Delete
                       </button>
                     </div>
@@ -297,7 +422,11 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
                 <p className="empty-title">
                   Nothing here yet. <em>Drop a file anywhere.</em>
                 </p>
-                <button type="button" className="button button-primary" onClick={() => inputRef.current?.click()}>
+                <button
+                  type="button"
+                  className="button button-primary"
+                  onClick={() => inputRef.current?.click()}
+                >
                   <UploadIcon /> Upload a file
                 </button>
               </>
@@ -307,8 +436,26 @@ export function Uploads({hidden, onChange, onCount, onAnalytics}: {hidden: boole
       </section>
 
       {dragging ? <div className="dropzone">Drop to upload</div> : null}
-      {action ? <FileDialog action={action.kind} file={action.file} onClose={() => setAction(null)} onConfirm={(body) => runAction(action.file, body)} /> : null}
+      {action ? (
+        <FileDialog
+          action={action.kind}
+          file={action.file}
+          onClose={() => setAction(null)}
+          onRename={(name) => rename(action.file, name)}
+          onRotate={() => rotateLink(action.file)}
+          onDelete={() => remove(action.file)}
+        />
+      ) : null}
       {toast ? <div className="toast">{toast}</div> : null}
     </section>
   );
+}
+
+/** Closes the ⋯ menu (a <details>) that the clicked item sits in. */
+function closeMenu(event: MouseEvent<HTMLButtonElement>) {
+  const menu = event.currentTarget.closest('details');
+
+  if (menu) {
+    menu.open = false;
+  }
 }
